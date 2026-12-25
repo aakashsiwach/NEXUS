@@ -65,7 +65,7 @@ class TavilySearchProvider:
 
 
 def _query_for_task(title: str, description: str) -> str:
-    text = re.sub(r"\\s+", " ", f"{title}. {description}").strip()
+    text = re.sub(r"\s+", " ", f"{title}. {description}").strip()
     return text[:1000]
 
 
@@ -117,11 +117,11 @@ def execute_mission(
             for result in results:
                 content = result["content"]
                 if result.get("published_date"):
-                    content += f"\\nPublished: {result['published_date']}"
+                    content += f"\nPublished: {result['published_date']}"
                 if save_finding:
                     finding = save_finding(
                         mission_id, task["id"], result["title"], content,
-                        result["url"], "secondary_source",
+                        result["url"], "unverified",
                     )
                     if finding:
                         saved.append(finding["id"])
