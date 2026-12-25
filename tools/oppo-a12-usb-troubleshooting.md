@@ -166,3 +166,32 @@ Next safe checks:
 2. If it can be unlocked, connect the phone while unlocked, open the Android USB notification, and select File Transfer (MTP) if that option is offered. Then recheck Device Manager and File Explorer.
 3. If it cannot be unlocked, do not expect Windows MTP access to be available; preserve the phone as-is and consider OPPO-authorized support or a reputable data-recovery specialist if the data is important.
 4. Optionally test a known-good data cable and a direct USB port, changing only one variable at a time. Do not reset, flash, unlock the bootloader, or install random driver packages.
+
+## Latest owner clarification — forgotten PIN and account access
+
+The user has clarified the following:
+- The phone uses a **4-digit PIN**.
+- The PIN is **forgotten**; the owner cannot currently unlock the phone using the PIN.
+- The user reports that **no Google/Gmail account and no OPPO account are logged in on the device**.
+
+Important implications and boundaries:
+- The fact that the PIN has four digits does not make it appropriate or safe to guess, brute-force, or bypass it. Do not provide PIN-guessing strategies, lock-screen bypass instructions, exploit tools, or unauthorized access methods.
+- The absence of a Google/Gmail or OPPO account may limit account-based recovery options, but it does not establish that the phone's data is unrecoverable. Do not promise recovery or claim that an account is required for every recovery route.
+- With the phone locked and no MTP interface enumerating in Windows, ordinary USB file transfer is not currently available. USB vendor-level detection (VID_22D9&PID_2046) is not evidence that the encrypted/user data can be read.
+- Preserve the current state. Do not factory reset, wipe, flash firmware, unlock the bootloader, use recovery utilities advertised as PIN bypass, or repeatedly guess PINs. These actions may erase data, trigger delays/lockouts, or otherwise reduce recovery options.
+
+Recommended next path:
+1. Decide whether the data on the phone is important and must be preserved. If yes, do not reset or modify the phone.
+2. Contact an OPPO-authorized service centre or a reputable mobile data-recovery specialist. State clearly: OPPO A12, forgotten 4-digit screen PIN, no Google/Gmail or OPPO account logged in (per owner), USB hardware detected by Windows but no MTP device, and **data preservation is the priority — do not reset or wipe without explicit consent**.
+3. Ask the service provider to explain in advance whether their proposed process preserves user data. Do not authorize a factory reset as a troubleshooting step if data matters.
+4. If the data is not needed, the owner can ask OPPO support about the official reset/recovery procedure, understanding that a reset erases local data and may still require any previously configured account/security verification.
+5. Continue only non-destructive checks such as a known-good data cable/direct USB port if useful; these checks will not remove the PIN or grant access to encrypted storage.
+
+## Current case status (updated 2026-12-25)
+
+- **Blocking issue:** forgotten 4-digit screen PIN.
+- **Account status:** user reports no Gmail/Google account and no OPPO account logged in on the device.
+- **Windows status:** OPPO USB vendor-level device detected (VID_22D9&PID_2046); no Portable Devices/MTP or Other devices entry; adb devices empty.
+- **Data access:** not currently available through ordinary Windows MTP/ADB based on observations so far.
+- **Cause:** exact USB/MTP behavior remains unconfirmed; the forgotten screen PIN is the main access barrier.
+- **Next decision needed:** whether preserving the phone's local data is essential. Until clarified, treat data preservation as the priority and do not perform destructive recovery.
