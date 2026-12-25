@@ -80,6 +80,36 @@ class StorageTests(unittest.TestCase):
                 None, "unverified", task_id=task["id"],
             )
 
+    def test_source_inspection_is_persisted_without_upgrading_finding_evidence(self):
+        mission = storage.create_mission("Test", "Inspect source", "Local", 3, 1.0)
+        task = storage.create_task(mission["id"], "Research")
+        finding = storage.add_finding(
+            mission["id"], "Search result", "Snippet", "https://example.org/page",
+            "unverified", task_id=task["id"],
+        )
+        inspection = storage.add_source_inspection(
+            mission["id"], finding["id"], finding["source_url"], finding["source_url"],
+            "mcp:research.fetch_page", "Research page", "Full page text",
+            "INSPECTED", "Page retrieved; claims not verified.",
+        )
+        self.assertEqual(inspection["inspection_status"], "INSPECTED")
+        self.assertEqual(storage.get_finding(finding["id"])["evidence_type"], "unverified")
+        listed = storage.list_source_inspections(mission["id"])
+        self.assertEqual(listed[0]["id"], inspection["id"])
+        self.assertEqual(listed[0]["content"], "Full page text")
+
+    def test_source_inspection_rejects_cross_mission_finding(self):
+        mission_a = storage.create_mission("A", "A", "Local", 3, 1.0)
+        mission_b = storage.create_mission("B", "B", "Local", 3, 1.0)
+        finding = storage.add_finding(
+            mission_b["id"], "Other mission", "Snippet", "https://example.org", "unverified"
+        )
+        with self.assertRaises(ValueError):
+            storage.add_source_inspection(
+                mission_a["id"], finding["id"], "https://example.org", "https://example.org",
+                "mcp:fetch", "Page", "Content", "INSPECTED", "Retrieved",
+            )
+
     def test_findings_can_be_added_and_searched(self):
         mission = storage.create_mission("Test", "Find evidence", "Test scope", 2, 1.0)
         finding = storage.add_finding(
