@@ -288,8 +288,8 @@ def nexus_execute_mission(
         )
         if remaining == 0 and not blocked:
             set_status(mission_id, "COMPLETED", "All currently planned tasks completed")
-        elif blocked or (remaining > 0 and not result["outcomes"]):
-            set_status(mission_id, "PAUSED", "Research is waiting on a blocker or dependency")
+        elif blocked or result.get("remaining_in_progress", 0) > 0 or (remaining > 0 and not result["outcomes"]):
+            set_status(mission_id, "PAUSED", "Research is waiting on active work, a blocker or a dependency")
         return result
     except CapabilityUnavailable as exc:
         set_status(mission_id, "PAUSED", str(exc)[:500])
@@ -299,6 +299,8 @@ def nexus_execute_mission(
             "executed": 0,
             "outcomes": [],
             "remaining_pending": sum(1 for task in tasks if task["status"] == "PENDING"),
+            "remaining_in_progress": sum(1 for task in tasks if task["status"] == "IN_PROGRESS"),
+            "remaining_blocked": sum(1 for task in tasks if task["status"] == "BLOCKED"),
             "status": "PAUSED",
             "capability_gap": str(exc),
         }
