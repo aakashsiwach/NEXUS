@@ -17,6 +17,10 @@ from mcp import ClientSession
 from mcp.client.streamable_http import streamablehttp_client
 
 
+class CapabilityUnavailable(RuntimeError):
+    """Raised when a mission has no configured MCP capability for its work."""
+
+
 @dataclass(frozen=True)
 class MCPServerConfig:
     name: str
