@@ -245,3 +245,19 @@ Decision for this case:
 - Dr.Fone's general Recover module is not evidence it can extract encrypted user files from a locked handset. A data-recovery feature for deleted files is different from decrypting/accessing a PIN-locked phone.
 - Before considering any paid tool, obtain written confirmation from Wondershare support that the exact OPPO A12 model/variant and Android build are supported for screen-lock removal **without erasing or modifying user data**. If they cannot confirm this explicitly, do not proceed.
 - Given the critical office documents and photos, prioritize a specialist's non-destructive assessment and retain the written no-reset/no-wipe instruction.
+
+## NEXUS Mobile Recovery Toolkit project started (2026-12-25)
+
+A Windows-first desktop project was added at tools/mobile-recovery-toolkit/ in the NEXUS repository. Initial release target is v0.1.0, with OPPO A12 as the first device profile.
+
+Implemented baseline files:
+- README.md: architecture, safety contract, setup and roadmap.
+- nexus_toolkit/diagnostics.py: read-only Windows PnP and ADB inspection; highlights VID_22D9 but does not treat it as proof of file access.
+- nexus_toolkit/backup.py: ADB pull only from shared-storage paths and only after verifying the selected device reports online/authorized; creates SHA-256 manifest.
+- nexus_toolkit/ui.py: PySide6 Windows desktop UI for diagnostics, JSON export and explicitly confirmed backup.
+- nexus_toolkit/reporting.py: JSON report export.
+- tests/test_backup.py: shared-storage path validation and manifest tests.
+
+Run instructions and dependencies are in the toolkit README. This is an initial source-code scaffold committed to GitHub; it has not yet been executed or validated on the user's Windows PC. Do not describe it as a tested Windows binary. The current forgotten-PIN OPPO A12 cannot use the backup feature unless the owner legitimately unlocks/authorizes the phone and shared storage becomes accessible. The toolkit does not bypass the PIN or decrypt protected internal storage.
+
+Project link: https://github.com/aakashsiwach/NEXUS/tree/main/tools/mobile-recovery-toolkit
