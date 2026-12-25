@@ -8,7 +8,7 @@ This document defines the target capability architecture. The repository now imp
 
 ## Implemented capability baseline
 
-The current `mcp_server/mcp_gateway.py` reads `NEXUS_MCP_SERVERS` from runtime configuration, connects to configured HTTPS MCP endpoints, discovers advertised tool schemas, and permits autonomous invocation only for tool names explicitly present in both `allowed_tools` and `read_only_tools`. Secrets are referenced by environment-variable name through `header_env`; they are not stored in the registry JSON. `nexus_discover_capabilities`, `nexus_invoke_mcp_tool`, `nexus_get_next_work` and `nexus_execute_mission` expose this capability to connected agents. This is a tool bridge, not a model gateway: NEXUS does not yet host or route model inference.
+The current `mcp_server/mcp_gateway.py` reads `NEXUS_MCP_SERVERS` from runtime configuration, connects to configured HTTPS MCP endpoints, discovers advertised tool schemas, and permits autonomous invocation only for tool names explicitly present in both `allowed_tools` and `read_only_tools`. Secrets are referenced by environment-variable name through `header_env`; they are not stored in the registry JSON. `nexus_discover_capabilities`, `nexus_invoke_mcp_tool`, `nexus_get_next_work`, `nexus_execute_mission`, `nexus_inspect_finding`, `nexus_inspect_mission_sources` and `nexus_list_source_inspections` expose this capability to connected agents. Retrieved page content is persisted with provenance and is not automatically promoted to verified evidence. This is a tool bridge, not a model gateway: NEXUS does not yet host or route model inference.
 
 ## The key distinction
 
