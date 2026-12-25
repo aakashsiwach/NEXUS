@@ -1,0 +1,126 @@
+# OPPO A12 USB Detection Troubleshooting
+
+> Case notes and safe continuation checklist. Preserve the phone's existing data; do not factory-reset, flash, unlock the bootloader, or attempt PIN bypass.
+
+## Current case summary
+
+- Phone: OPPO A12 (user-reported).
+- Phone is PIN-locked.
+- Phone charges when connected to the Windows PC.
+- Windows detects USB hardware when the phone is connected.
+- Windows does not currently expose the phone as an OPPO/MTP portable device.
+- ADB reports an empty device list: `adb devices` -> `List of devices attached` with no device entries.
+- A connected LG home LED TV was identified as unrelated to the OPPO troubleshooting.
+- Device Manager showed the following relevant categories/devices:
+  - Sound, video and game controllers:
+    - High Definition Audio Device (yellow warning icon; likely separate audio-driver issue)
+    - Realtek(R) Audio
+  - Universal Serial Bus controllers:
+    - Intel(R) USB 3.0 eXtensible Host Controller - 1.0 (Microsoft)
+    - USB Composite Device entries (count varied between screenshots)
+    - USB Root Hub (USB 3.0)
+
+## USB Hardware ID observations
+
+Two USB Composite Device hardware-ID pairs were read in Device Manager:
+
+### OPPO-associated device
+
+```text
+USB\\VID_22D9&PID_2046&REV_0223\\
+USB\\VID_22D9&PID_2046\\
+```
+
+- `VID_22D9` is associated with OPPO.
+- The exact product/model represented by `PID_2046` has not been independently verified.
+- Do not claim this PID alone proves the handset model or that MTP is working.
+
+### Other device that remains connected
+
+```text
+USB\\VID_05C8&PID_03D2&REV_0005\\
+USB\\VID_05C8&PID_03D2\\
+```
+
+- This ID remained after disconnecting the OPPO.
+- It is likely another built-in PC device (for example, an integrated camera); it is not the OPPO entry in this test.
+
+## Disconnect/reconnect test — result
+
+Procedure performed:
+
+1. Read the Hardware Ids for both USB Composite Device entries.
+2. Disconnected the OPPO from the PC.
+3. Checked the remaining USB Composite Device hardware IDs.
+
+Observed result after disconnect:
+
+```text
+USB\\VID_05C8&PID_03D2&REV_0005\\
+USB\\VID_05C8&PID_03D2\\
+```
+
+The `VID_22D9&PID_2046` entry disappeared, while `VID_05C8&PID_03D2` remained.
+
+**Conclusion:** The `VID_22D9&PID_2046` USB device is associated with the connected OPPO. Windows detects an OPPO-vendor USB device at the hardware level. This does not yet establish a working MTP/file-transfer connection or ADB authorization.
+
+## Current diagnosis
+
+The evidence points to partial USB enumeration:
+
+- The OPPO is detected at the USB hardware/vendor level.
+- The PC is not currently presenting a usable MTP device.
+- ADB does not currently list an available device.
+- The cause is not yet established. Possible areas to investigate include cable/data-line quality, USB port/hub behavior, phone USB mode, Windows device/driver binding, and whether the locked phone allows the required USB mode.
+
+Do not infer that the phone's storage is accessible merely because the USB VID appears.
+
+## Safe next steps
+
+Perform one change at a time and record the result.
+
+1. **Confirm connection stability**
+   - Use a known-good USB data cable (not a charge-only cable).
+   - Connect directly to a PC USB port, avoiding hubs/docks.
+   - If available, try another direct USB port.
+   - Observe whether `VID_22D9&PID_2046` appears consistently on connect and disappears on disconnect.
+
+2. **Inspect the OPPO device entry**
+   - With the phone connected, open Device Manager.
+   - Locate the entry whose Hardware Ids contain `VID_22D9&PID_2046`.
+   - Record its exact Device Manager category and displayed device name.
+   - Open Properties and record Device status from the General tab, plus Driver Provider, Driver Date and Driver Version from the Driver tab.
+   - Do not uninstall the device or driver yet.
+
+3. **Check Windows portable-device enumeration**
+   - In Device Manager, check whether a separate entry appears under Portable Devices, or as an MTP/unknown device under Other devices.
+   - Record any warning icon or error code.
+   - Do not force-install an arbitrary driver.
+
+4. **Check the phone screen**
+   - If the phone can be unlocked by its owner using the correct PIN, inspect the USB notification and select File Transfer (MTP) if offered.
+   - If it remains locked, do not attempt to bypass the PIN. Some Android devices require on-device authorization or a selected USB mode before data access is exposed.
+
+5. **Re-check ADB only if appropriate**
+   - ADB being empty is expected if USB debugging is disabled or the computer has not been authorized on the phone.
+   - Do not try to bypass Android lock-screen security or authorization.
+   - If the phone was previously configured for USB debugging and the owner can authorize the PC normally, then re-check `adb devices`.
+
+6. **Protect data**
+   - Do not factory reset, wipe, flash firmware, unlock the bootloader, or use tools that claim to bypass the PIN.
+   - Bootloader unlocking and many recovery procedures can erase data.
+   - If the data is important and the correct PIN cannot be entered, use OPPO-authorized support or a reputable data-recovery professional and explain that data preservation is the priority.
+
+## Information to capture at the next session
+
+- Whether `VID_22D9&PID_2046` appears on every connect and disappears on every disconnect.
+- Device Manager device name and category for that ID.
+- Device status/error code from Properties > General.
+- Driver Provider / Date / Version.
+- Whether Portable Devices or an MTP device appears.
+- Cable and USB port tested.
+- Whether the phone can be unlocked normally and whether a USB mode notification appears.
+
+## Last confirmed state
+
+The latest disconnect test confirmed that `VID_22D9&PID_2046` disappears when the OPPO is disconnected; only `VID_05C8&PID_03D2` remains. The next useful step is to inspect the OPPO-associated entry's Device Manager category, status and driver details without changing the driver.
