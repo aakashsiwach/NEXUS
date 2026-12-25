@@ -1,0 +1,24 @@
+# Render deployment configuration for NEXUS.
+# The web service is matched by name to the existing Render service.
+services:
+  - type: web
+    name: nexus-research-mcp
+    runtime: python
+    plan: starter
+    region: singapore
+    branch: main
+    rootDir: mcp_server
+    buildCommand: pip install -r requirements.txt
+    startCommand: python server.py
+    healthCheckPath: /healthz
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      - key: NEXUS_DB_PATH
+        value: /var/data/nexus.db
+      - key: NEXUS_API_TOKEN
+        generateValue: true
+    disk:
+      name: nexus-data
+      mountPath: /var/data
+      sizeGB: 1
