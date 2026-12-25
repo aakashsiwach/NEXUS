@@ -11,6 +11,7 @@ import os
 import re
 from dataclasses import dataclass
 from typing import Any
+from urllib.parse import urlparse
 
 from mcp import ClientSession
 from mcp.client.streamable_http import streamablehttp_client
@@ -45,8 +46,9 @@ def load_server_configs(raw: str | None = None) -> list[MCPServerConfig]:
             raise ValueError(f"Invalid MCP server name: {name!r}")
         if name in names:
             raise ValueError(f"Duplicate MCP server name: {name}")
-        if not url.startswith("https://"):
-            raise ValueError(f"MCP server {name} must use HTTPS")
+        parsed_url = urlparse(url)
+        if parsed_url.scheme != "https" or not parsed_url.hostname or parsed_url.username or parsed_url.password:
+            raise ValueError(f"MCP server {name} must use an HTTPS URL without embedded credentials")
         allowed = item.get("allowed_tools", [])
         read_only = item.get("read_only_tools", [])
         if not isinstance(allowed, list) or not all(isinstance(v, str) for v in allowed):
@@ -167,10 +169,7 @@ def build_search_arguments(tool: dict, query: str, limit: int) -> dict:
             args[name] = query
             break
     else:
-        required = schema.get("required") or []
-        if required:
-            raise ValueError(f"Cannot map query to required input fields for {tool['name']}")
-        args["query"] = query
+        raise ValueError(f"Cannot identify a query field in the advertised schema for {tool['name']}")
     for name in limit_names:
         if name in properties:
             args[name] = limit
@@ -187,11 +186,16 @@ def normalize_search_results(payload: Any) -> list[dict]:
             return [{"title": "MCP search response", "url": "", "content": payload[:12000]}]
     if isinstance(payload, dict):
         candidates = None
-        for key in ("results", "items", "organic", "search_results", "data"):
+        for key in ("results", "items", "organic", "search_results", "data", "result"):
             value = payload.get(key)
             if isinstance(value, list):
                 candidates = value
                 break
+            if isinstance(value, dict):
+                nested = normalize_search_results(value)
+                if nested:
+                    candidates = nested
+                    break
         if candidates is None:
             candidates = [payload]
     elif isinstance(payload, list):
