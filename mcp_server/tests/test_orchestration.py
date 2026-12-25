@@ -1,6 +1,6 @@
 import unittest
 
-from orchestration import summarize_next_work
+from orchestration import apply_source_inspection_gate, summarize_next_work
 
 
 class NextWorkTests(unittest.TestCase):
@@ -43,6 +43,23 @@ class NextWorkTests(unittest.TestCase):
 
     def test_recommends_planning_when_mission_has_no_tasks(self):
         self.assertEqual(summarize_next_work([])["recommended_action"], "PLAN_MISSION")
+
+    def test_source_inspection_prevents_premature_mission_completion(self):
+        summary = summarize_next_work([
+            {"id": "done", "title": "Done", "status": "COMPLETED", "depends_on": []}
+        ])
+        result = apply_source_inspection_gate(summary, ["finding-1", "finding-2"], limit=1)
+        self.assertEqual(result["recommended_action"], "INSPECT_SOURCES")
+        self.assertEqual(result["uninspected_source_count"], 2)
+        self.assertEqual(result["uninspected_finding_ids"], ["finding-1"])
+
+    def test_source_inspection_does_not_interrupt_ready_tasks(self):
+        summary = summarize_next_work([
+            {"id": "ready", "title": "Ready", "status": "PENDING", "priority": 1,
+             "position": 1, "depends_on": []}
+        ])
+        result = apply_source_inspection_gate(summary, ["finding-1"])
+        self.assertEqual(result["recommended_action"], "EXECUTE_READY_TASKS")
 
     def test_enforces_result_limit(self):
         with self.assertRaises(ValueError):
