@@ -5,6 +5,7 @@ import re
 from typing import Protocol
 
 from mcp_gateway import (
+    CapabilityUnavailable,
     build_search_arguments,
     choose_search_tool,
     discover_capabilities,
@@ -29,7 +30,7 @@ class MCPToolSearchProvider:
         if not self.tool:
             errors = capability_report.get("errors") or []
             detail = f"; connection errors: {errors}" if errors else ""
-            raise RuntimeError(
+            raise CapabilityUnavailable(
                 "No configured read-only MCP search capability is available. "
                 "Configure NEXUS_MCP_SERVERS with an allowed search tool in read_only_tools."
                 + detail
