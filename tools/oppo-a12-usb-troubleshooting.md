@@ -195,3 +195,25 @@ Recommended next path:
 - **Data access:** not currently available through ordinary Windows MTP/ADB based on observations so far.
 - **Cause:** exact USB/MTP behavior remains unconfirmed; the forgotten screen PIN is the main access barrier.
 - **Next decision needed:** whether preserving the phone's local data is essential. Until clarified, treat data preservation as the priority and do not perform destructive recovery.
+
+## Data preservation priority — confirmed by owner
+
+The user has explicitly confirmed that the data on the phone is **very important**, especially:
+- Office/work documents
+- Personal photos
+
+Treat this as a strict **data-preservation-first case**. Do not recommend or initiate factory reset, wipe, firmware flashing, bootloader unlocking, recovery-mode reset, or any procedure that may erase local data. Do not suggest PIN guessing/brute force or lock-screen bypass tools. Do not authorize a service-centre reset without the user's informed, explicit consent after discussing the risk to local files.
+
+Practical guidance for the next session:
+1. Keep the phone powered and physically safe; avoid unnecessary experimentation or repeated PIN attempts.
+2. Do not assume the documents/photos are backed up merely because an account may have existed elsewhere. The user reports no Google/Gmail or OPPO account logged in on this device.
+3. Check independent copies that may already exist outside the handset (for example, office email/Teams/SharePoint/OneDrive/Google Drive, a PC, memory card, or prior manual transfer) only if the user has access to those sources. This is a search for existing copies, not a substitute for recovering the phone.
+4. Contact OPPO-authorized support and/or a reputable mobile data-recovery specialist. Before handing over the device, state in writing: "The office documents and personal photos are extremely important. Data preservation is mandatory. Do not factory-reset, wipe, flash, or replace the motherboard/storage, and do not perform any action that could erase data without contacting me first and obtaining my explicit consent. Please assess whether a non-destructive recovery is possible with the forgotten screen PIN."
+5. Ask the provider to explain the proposed method, data-loss risks, whether the original motherboard/storage will remain intact, and whether they can make a data-preserving assessment before any repair. Get the no-reset/no-wipe instruction recorded on the job sheet.
+6. Understand that modern Android devices commonly protect user data with encryption tied to device credentials. A specialist may still conclude that the data cannot be recovered without the correct credential; do not accept guarantees of recovery or claims that a tool can safely remove the PIN while preserving all encrypted data.
+7. If the phone is still operational, avoid powering it off or restarting unless a qualified specialist advises otherwise; after a reboot, Android commonly requires the screen credential before user data becomes available. Do not attempt risky workarounds.
+
+## Current priority / next question
+
+- **Priority:** preserve office documents and personal photos; data loss is unacceptable unless the user later explicitly changes this instruction.
+- **Next useful detail:** does the OPPO A12 have a microSD card installed? If yes, do not format it; it may contain separately stored photos/documents that can be checked independently using a card reader, provided the card is not encrypted/adopted as internal storage. Do not remove anything or modify the phone if uncertain; ask first.
