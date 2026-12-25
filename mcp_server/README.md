@@ -17,6 +17,7 @@ A first working MCP service for NEXUS. It exposes mission and research-finding t
 | `nexus_list_tasks` | List tasks in mission order |
 | `nexus_set_task_status` | Track task progress and blockers |
 | `nexus_plan_mission` | Generate a bounded plan and persist ordered tasks with dependencies |
+| `nexus_execute_mission` | Execute dependency-ready tasks with Tavily search and save source excerpts as unverified findings |
 | `nexus_add_finding` | Persist a finding with optional source URL |
 | `nexus_list_findings` | List findings for a mission |
 | `nexus_search_findings` | Search persisted findings |
@@ -27,7 +28,7 @@ Resources: `nexus://missions`, `nexus://missions/{mission_id}`, `nexus://mission
 
 Prompts: `research_mission_planning` and `evidence_critical_review`.
 
-The initial `rule_based` planner is deterministic and makes no network or model calls. Its provider contract (`PlanningProvider`) allows a future LLM-backed planner to be injected. Generated task dependencies are persisted and checked for same-mission references and cycles.
+The initial `rule_based` planner is deterministic and makes no network or model calls. Its provider contract (`PlanningProvider`) allows a future LLM-backed planner to be injected. Generated task dependencies are persisted and checked for same-mission references and cycles. The research worker uses the `TAVILY_API_KEY` environment variable, runs only dependency-ready tasks, stores source URLs and search excerpts against their originating task, and labels these excerpts `unverified` until a separate source-inspection step validates them.
 
 ## Local development
 
@@ -90,6 +91,6 @@ Attach a persistent disk mounted at `/var/data` before relying on mission persis
 
 ## Current implementation boundary
 
-Implemented: Streamable HTTP MCP server, health endpoint, optional bearer-token gate (MCP calls remain disabled until configured), SQLite schema, mission lifecycle, ordered research-task persistence/status tracking, validated task dependencies, a provider-independent rule-based mission planner, findings persistence/search, four read resources, two reusable prompts and input validation.
+Implemented: Streamable HTTP MCP server, health endpoint, optional bearer-token gate (MCP calls remain disabled until configured), SQLite schema, mission lifecycle, ordered research-task persistence/status tracking, validated task dependencies, a provider-independent rule-based mission planner, bounded dependency-aware research execution through Tavily, task-linked unverified source findings, findings persistence/search, four read resources, two reusable prompts and input validation.
 
-Not yet implemented: autonomous LLM worker, external search integrations, multi-model routing, background queue, tenant/role authorization, Postgres backend, durable workflow engine and cloud GPU scheduling. SQLite persistence on Render also requires a persistent disk; the free service currently has ephemeral storage.
+Not yet implemented: LLM-based planning and synthesis, inspected-page source verification, independent contradiction-review worker, multi-model routing, background queue, tenant/role authorization, Postgres backend, durable workflow engine and cloud GPU scheduling. SQLite persistence on Render also requires a persistent disk; the free service currently has ephemeral storage.
