@@ -217,3 +217,31 @@ Practical guidance for the next session:
 
 - **Priority:** preserve office documents and personal photos; data loss is unacceptable unless the user later explicitly changes this instruction.
 - **Next useful detail:** does the OPPO A12 have a microSD card installed? If yes, do not format it; it may contain separately stored photos/documents that can be checked independently using a card reader, provided the card is not encrypted/adopted as internal storage. Do not remove anything or modify the phone if uncertain; ask first.
+
+## User-shared Dr.Fone and YouTube references — risk assessment (2026-12-25)
+
+The user shared these references for evaluation:
+- Wondershare Dr.Fone toolkit landing page: https://drfone.wondershare.net/ad/toolkit.html
+- YouTube video: https://youtu.be/uRy-8-Spz1w (video content could not be retrieved/verified in this review)
+- YouTube video: https://youtu.be/57M7wybutAY (retrieved title: "OPPO A12 Ka Password Kaise Tode | How To Hard Reset Oppo A12 | Oppo A12 Hard Reset | 100% Working")
+
+Research findings from Wondershare's own public documentation:
+- The toolkit landing page describes multiple separate products (Recover, Repair, Transfer, Backup & Restore, Erase). The general toolkit page does not establish that any specific module can recover files from a PIN-locked OPPO A12 without data loss.
+- Wondershare's Android lock-screen guide states that its no-data-loss lock removal is limited to select older Samsung devices (and its technical compatibility page also lists select LG devices). For other Android devices, the screen-lock removal workflow may erase data.
+- Wondershare's technical compatibility page lists OPPO models under its data-preserving unlock compatibility section, but the listed OPPO models are specific Qualcomm models and **OPPO A12 is not listed**. Do not infer compatibility from the broad statement that Dr.Fone supports Android or OPPO generally.
+- Wondershare's own guide explicitly distinguishes data-preserving removal for selected devices from other-device workflows that wipe data. Therefore the Dr.Fone Android Screen Unlock workflow must be treated as unsafe for this case unless Wondershare provides written confirmation for the exact OPPO A12 variant and exact software/Android version that the procedure preserves all local user data.
+
+Relevant official references checked:
+- Dr.Fone Android lock-screen removal guide: https://drfone.wondershare.com/guide/android-lock-screen-removal.html
+- Dr.Fone technical specifications/device compatibility: https://drfone.wondershare.com/tech-spec.html
+- Dr.Fone Android screen unlock product page: https://drfone.wondershare.com/unlock-android-screen.html
+
+Video assessment:
+- The second YouTube video's title explicitly says "Hard Reset". A hard reset is destructive and must not be followed in this case.
+- The first YouTube video could not be identified or its steps verified from available page metadata. Do not follow it until its exact steps and data-loss implications can be checked. A video claiming to unlock or reset the phone is not proof that local data will be preserved.
+
+Decision for this case:
+- **Do not install/run Dr.Fone Screen Unlock or click any unlock/remove-lock/wipe/reset/repair workflow on the phone or PC as an experiment.** Do not connect and proceed through prompts that may put the phone into recovery/download mode or start an unlock operation.
+- Dr.Fone's general Recover module is not evidence it can extract encrypted user files from a locked handset. A data-recovery feature for deleted files is different from decrypting/accessing a PIN-locked phone.
+- Before considering any paid tool, obtain written confirmation from Wondershare support that the exact OPPO A12 model/variant and Android build are supported for screen-lock removal **without erasing or modifying user data**. If they cannot confirm this explicitly, do not proceed.
+- Given the critical office documents and photos, prioritize a specialist's non-destructive assessment and retain the written no-reset/no-wipe instruction.
