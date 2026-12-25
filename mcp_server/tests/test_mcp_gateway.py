@@ -7,6 +7,7 @@ from mcp_gateway import (
     choose_search_tool,
     load_server_configs,
     normalize_search_results,
+    invoke_read_only_tool,
 )
 
 
@@ -54,6 +55,17 @@ class MCPGatewayTests(unittest.TestCase):
         })
         self.assertEqual(results[0]["url"], "https://example.org/a")
         self.assertEqual(results[0]["content"], "Relevant excerpt")
+
+    def test_rejects_tools_not_in_autonomous_allowlist(self):
+        config = [{
+            "name": "research",
+            "url": "https://research.example/mcp",
+            "allowed_tools": ["search_web", "send_email"],
+            "read_only_tools": ["search_web"],
+        }]
+        with patch.dict("os.environ", {"NEXUS_MCP_SERVERS": json.dumps(config)}):
+            with self.assertRaises(PermissionError):
+                invoke_read_only_tool("research", "send_email", {"to": "someone@example.org"})
 
     def test_rejects_non_http_result_urls(self):
         results = normalize_search_results([{
