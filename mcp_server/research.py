@@ -75,6 +75,8 @@ def execute_mission(
             "mission_id": mission_id, "provider": getattr(provider, "name", "not_started"),
             "executed": 0, "outcomes": [],
             "remaining_pending": sum(1 for task in by_id.values() if task["status"] == "PENDING"),
+            "remaining_in_progress": sum(1 for task in by_id.values() if task["status"] == "IN_PROGRESS"),
+            "remaining_blocked": sum(1 for task in by_id.values() if task["status"] == "BLOCKED"),
         }
     selected = provider or MCPToolSearchProvider()
     while executed < max_tasks:
@@ -121,4 +123,6 @@ def execute_mission(
         "mission_id": mission_id, "provider": selected.name,
         "executed": executed, "outcomes": outcomes,
         "remaining_pending": sum(1 for task in by_id.values() if task["status"] == "PENDING"),
+        "remaining_in_progress": sum(1 for task in by_id.values() if task["status"] == "IN_PROGRESS"),
+        "remaining_blocked": sum(1 for task in by_id.values() if task["status"] == "BLOCKED"),
     }
