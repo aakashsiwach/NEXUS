@@ -17,6 +17,7 @@ from storage import (
 )
 from planning import build_plan
 from research import execute_mission
+from mcp_gateway import discover_capabilities, invoke_read_only_tool
 
 mcp = FastMCP(
     "NEXUS Research MCP",
@@ -69,7 +70,7 @@ def nexus_status() -> dict:
         "capabilities": [
             "mission.create", "mission.list", "mission.get", "mission.status",
             "task.create", "task.list", "task.status", "mission.plan",
-            "finding.create", "finding.list", "finding.search", "research.execute",
+            "finding.create", "finding.list", "finding.search", "research.execute",\n            "capability.discover", "capability.invoke_read_only",
         ],
         "persistence": "SQLite; configure NEXUS_DB_PATH to a persistent mounted volume",
         "authentication": "Bearer token required for MCP endpoint",
@@ -228,7 +229,7 @@ def nexus_add_finding(
 def nexus_execute_mission(
     mission_id: str, max_tasks: int = 5, results_per_task: int = 5
 ) -> dict:
-    """Execute dependency-ready research tasks using the configured Tavily search API."""
+    """Execute dependency-ready research tasks through configured read-only MCP tools."""
     mission = get_mission(mission_id)
     if not mission:
         raise ValueError("Mission not found")
