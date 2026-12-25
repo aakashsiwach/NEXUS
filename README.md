@@ -73,9 +73,7 @@ Build a narrow, useful end-to-end research workflow first. Add persistence, auto
 
 ## Project status
 
-**Status:** vision and architecture documentation baseline.
-
-The repository does not yet claim that the autonomous engine is implemented. Features described here are project goals until they are delivered and tested.
+**Status:** early implementation baseline. The repository includes a Streamable HTTP MCP server, SQLite mission/task persistence, a deterministic dependency-aware planner, and an outbound MCP capability gateway for explicitly configured read-only tools. The research worker can execute bounded tasks through a configured MCP search capability. Model-driven agent orchestration, source inspection, claim verification, durable background execution and report synthesis remain roadmap work.
 
 ## Contributing
 
