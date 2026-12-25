@@ -79,6 +79,8 @@ class ResearchExecutionTests(unittest.TestCase):
         self.assertEqual(result["executed"], 1)
         self.assertEqual(statuses, {"first": "BLOCKED"})
         self.assertEqual(result["remaining_pending"], 1)
+        self.assertEqual(result["remaining_blocked"], 1)
+        self.assertEqual(result["remaining_in_progress"], 0)
 
     def test_missing_mcp_search_capability_is_reported_as_resumable_gap(self):
         with patch("research.discover_capabilities", return_value={
