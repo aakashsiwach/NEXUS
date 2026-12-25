@@ -78,6 +78,19 @@ def nexus_status() -> dict:
 
 
 @mcp.tool()
+def nexus_discover_capabilities() -> dict:
+    """Discover tools on the explicitly configured remote MCP servers."""
+    return discover_capabilities()
+
+
+@mcp.tool()
+def nexus_invoke_mcp_tool(server_name: str, tool_name: str, arguments: dict) -> dict:
+    """Invoke an explicitly allowlisted read-only tool on a configured MCP server."""
+    result = invoke_read_only_tool(server_name, tool_name, arguments)
+    return {"server": server_name, "tool": tool_name, "result": result}
+
+
+@mcp.tool()
 def nexus_create_mission(
     title: str,
     objective: str,
