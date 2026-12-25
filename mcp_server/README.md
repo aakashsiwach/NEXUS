@@ -46,7 +46,7 @@ Example for an MCP client that supports remote Streamable HTTP servers:
 }
 ```
 
-Use the deployed HTTPS URL. If the host requires authentication, configure it at the hosting/proxy layer and use the host's supported authorization mechanism. Do not put API keys in this repository.
+Use the deployed HTTPS URL and configure the request header `Authorization: Bearer <NEXUS_API_TOKEN>`. Generate a strong token locally with `python -c "import secrets; print(secrets.token_urlsafe(36))"`, then set it as the Render secret environment variable `NEXUS_API_TOKEN`. The server refuses to start if this token is missing or shorter than 32 characters. Never commit the real token to Git.
 
 ## Persistence
 
@@ -63,6 +63,7 @@ Create a Python Web Service from this repository:
 - Health Check Path: `/healthz`
 - Region: Singapore (or nearest available region)
 - Environment: `NEXUS_DB_PATH=/var/data/nexus.db`
+- Secret environment variable: `NEXUS_API_TOKEN` (generate a unique 36-byte URL-safe token; set it in Render Dashboard)
 
 Attach a persistent disk mounted at `/var/data` before relying on mission persistence. The Render MCP create-service integration may not expose disk configuration; if unavailable, add the disk in the Render Dashboard. Do not store secrets in Git.
 
@@ -77,6 +78,6 @@ Attach a persistent disk mounted at `/var/data` before relying on mission persis
 
 ## Current implementation boundary
 
-Implemented: Streamable HTTP MCP server, health endpoint, SQLite schema, mission lifecycle, findings persistence/search and input validation.
+Implemented: Streamable HTTP MCP server, health endpoint, bearer-token protection for the MCP endpoint, SQLite schema, mission lifecycle, findings persistence/search and input validation.
 
-Not yet implemented: autonomous LLM worker, external search integrations, multi-model routing, background queue, tenant authentication, Postgres backend, durable workflow engine and cloud GPU scheduling.
+Not yet implemented: autonomous LLM worker, external search integrations, multi-model routing, background queue, tenant/role authorization, Postgres backend, durable workflow engine and cloud GPU scheduling. SQLite persistence on Render also requires a persistent disk; the free service currently has ephemeral storage.
