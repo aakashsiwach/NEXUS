@@ -1,14 +1,16 @@
 # NEXUS Research MCP Server
 
-A first working MCP service for NEXUS. It exposes mission and research-finding tools over **MCP Streamable HTTP**.
+The NEXUS MCP service exposes durable research workspace tools and an outbound MCP capability gateway over **MCP Streamable HTTP**.
 
-> NEXUS now includes a bounded, tool-driven search worker. It does not yet include an autonomous LLM researcher or claim synthesizer; search-result excerpts are stored as unverified evidence until a source-inspection stage is implemented.
+> NEXUS can discover and invoke explicitly allowlisted read-only tools on configured remote MCP servers. It does not depend on Tavily or any single search vendor. Search excerpts remain unverified until source inspection and claim verification are implemented.
 
 ## Tools
 
 | Tool | Purpose |
 |---|---|
 | `nexus_status` | Report service and capability status |
+| `nexus_discover_capabilities` | Discover tools on configured remote MCP servers |
+| `nexus_invoke_mcp_tool` | Invoke an explicitly allowlisted read-only remote MCP tool |
 | `nexus_create_mission` | Create a research mission |
 | `nexus_list_missions` | List recent missions |
 | `nexus_get_mission` | Read mission details |
@@ -17,7 +19,7 @@ A first working MCP service for NEXUS. It exposes mission and research-finding t
 | `nexus_list_tasks` | List tasks in mission order |
 | `nexus_set_task_status` | Track task progress and blockers |
 | `nexus_plan_mission` | Generate a bounded plan and persist ordered tasks with dependencies |
-| `nexus_execute_mission` | Execute dependency-ready tasks with Tavily search and save source excerpts as unverified findings |
+| `nexus_execute_mission` | Execute dependency-ready tasks through a configured read-only MCP search tool and save unverified findings |
 | `nexus_add_finding` | Persist a finding with optional source URL |
 | `nexus_list_findings` | List findings for a mission |
 | `nexus_search_findings` | Search persisted findings |
@@ -28,7 +30,25 @@ Resources: `nexus://missions`, `nexus://missions/{mission_id}`, `nexus://mission
 
 Prompts: `research_mission_planning` and `evidence_critical_review`.
 
-The initial `rule_based` planner is deterministic and makes no network or model calls. Its provider contract (`PlanningProvider`) allows a future LLM-backed planner to be injected. Generated task dependencies are persisted and checked for same-mission references and cycles. The research worker uses the `TAVILY_API_KEY` environment variable, runs only dependency-ready tasks, stores source URLs and search excerpts against their originating task, and labels these excerpts `unverified` until a separate source-inspection step validates them.
+The initial `rule_based` planner is deterministic and makes no model calls. Its provider contract (`PlanningProvider`) allows a future model-backed planner to be injected. Generated task dependencies are persisted and checked for same-mission references and cycles. The outbound MCP gateway discovers tools from servers configured in `NEXUS_MCP_SERVERS`; only tools listed in each server's `read_only_tools` allowlist can run autonomously. The research worker selects a discovered search-capable tool, executes dependency-ready tasks, stores source URLs and excerpts against their originating task, and labels these excerpts `unverified` until a separate source-inspection step validates them.
+
+## Configure remote MCP capabilities
+
+Set `NEXUS_MCP_SERVERS` to a JSON array in the runtime environment. Each entry has a unique `name`, an HTTPS Streamable HTTP `url`, `allowed_tools`, and `read_only_tools` (which must be a subset of `allowed_tools`). Optional `header_env` maps HTTP header names to environment-variable names; secret values are loaded at runtime and never placed in the JSON or Git. Example:
+
+```json
+[
+  {
+    "name": "research-tools",
+    "url": "https://YOUR-MCP-HOST/mcp",
+    "header_env": { "Authorization": "RESEARCH_MCP_AUTH" },
+    "allowed_tools": ["search_web"],
+    "read_only_tools": ["search_web"]
+  }
+]
+```
+
+Set `RESEARCH_MCP_AUTH` as a deployment secret (for example, `Bearer <token>`). Replace `search_web` with the actual tool name advertised by that MCP server. Call `nexus_discover_capabilities` to inspect available tool names and schemas. The worker never invokes tools that are not explicitly listed in `read_only_tools`.
 
 ## Local development
 
@@ -91,6 +111,6 @@ Attach a persistent disk mounted at `/var/data` before relying on mission persis
 
 ## Current implementation boundary
 
-Implemented: Streamable HTTP MCP server, health endpoint, optional bearer-token gate (MCP calls remain disabled until configured), SQLite schema, mission lifecycle, ordered research-task persistence/status tracking, validated task dependencies, a provider-independent rule-based mission planner, bounded dependency-aware research execution through Tavily, task-linked unverified source findings, findings persistence/search, four read resources, two reusable prompts and input validation.
+Implemented: Streamable HTTP MCP server, health endpoint, optional bearer-token gate (MCP calls remain disabled until configured), SQLite schema, mission lifecycle, ordered research-task persistence/status tracking, validated task dependencies, a provider-independent rule-based mission planner, bounded dependency-aware research execution through configured read-only MCP tools, task-linked unverified source findings, findings persistence/search, four read resources, two reusable prompts and input validation.
 
-Not yet implemented: LLM-based planning and synthesis, inspected-page source verification, independent contradiction-review worker, multi-model routing, background queue, tenant/role authorization, Postgres backend, durable workflow engine and cloud GPU scheduling. SQLite persistence on Render also requires a persistent disk; the free service currently has ephemeral storage.
+Not yet implemented: model-driven planning and synthesis, inspected-page source verification, independent contradiction-review worker, multi-model routing, background queue, tenant/role authorization, Postgres backend, durable workflow engine and cloud compute scheduling. SQLite persistence on Render also requires a persistent disk; the free service currently has ephemeral storage.
