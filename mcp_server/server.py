@@ -11,8 +11,8 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 
 from storage import (
-    add_finding, create_mission, get_mission, initialize, list_findings,
-    list_missions, search_findings, set_status,
+    add_finding, create_mission, create_task, get_mission, initialize, list_findings,
+    list_missions, list_tasks, search_findings, set_status, set_task_status,
 )
 
 mcp = FastMCP(
@@ -65,6 +65,7 @@ def nexus_status() -> dict:
         "service": "NEXUS Research MCP",
         "capabilities": [
             "mission.create", "mission.list", "mission.get", "mission.status",
+            "task.create", "task.list", "task.status",
             "finding.create", "finding.list", "finding.search",
         ],
         "persistence": "SQLite; configure NEXUS_DB_PATH to a persistent mounted volume",
@@ -119,6 +120,40 @@ def nexus_set_mission_status(mission_id: str, status: str, note: str = "") -> di
 
 
 @mcp.tool()
+def nexus_create_task(
+    mission_id: str, title: str, description: str = "", priority: int = 3
+) -> dict:
+    """Add an ordered research task to a mission. Priority ranges from 1 (highest) to 5 (lowest)."""
+    if not title.strip() or len(title) > 200 or len(description) > 5000:
+        raise ValueError("A title is required; title/description exceeds allowed length")
+    if not 1 <= priority <= 5:
+        raise ValueError("priority must be between 1 and 5")
+    task = create_task(mission_id, title.strip(), description.strip(), priority)
+    if not task:
+        raise ValueError("Mission not found")
+    return task
+
+
+@mcp.tool()
+def nexus_list_tasks(mission_id: str, limit: int = 100) -> list[dict]:
+    """List ordered research tasks for a mission."""
+    if not 1 <= limit <= 200:
+        raise ValueError("limit must be between 1 and 200")
+    if not get_mission(mission_id):
+        raise ValueError("Mission not found")
+    return list_tasks(mission_id, limit)
+
+
+@mcp.tool()
+def nexus_set_task_status(task_id: str, status: str, note: str = "") -> dict:
+    """Update task status: PENDING, IN_PROGRESS, BLOCKED, COMPLETED or CANCELLED."""
+    task = set_task_status(task_id, status, note)
+    if not task:
+        raise ValueError("Task not found")
+    return task
+
+
+@mcp.tool()
 def nexus_add_finding(
     mission_id: str,
     title: str,
@@ -165,7 +200,6 @@ def nexus_search_findings(query: str, mission_id: str = "", limit: int = 25) -> 
     return search_findings(query.strip(), mission_id.strip() or None, limit)
 
 
-
 @mcp.resource("nexus://missions")
 def missions_resource() -> str:
     """Read the latest NEXUS missions as a JSON resource."""
@@ -183,6 +217,15 @@ def mission_resource(mission_id: str) -> str:
     return json.dumps(mission, indent=2)
 
 
+@mcp.resource("nexus://missions/{mission_id}/tasks")
+def tasks_resource(mission_id: str) -> str:
+    """Read ordered research tasks for a mission as JSON."""
+    import json
+    if not get_mission(mission_id):
+        raise ValueError("Mission not found")
+    return json.dumps(list_tasks(mission_id, 200), indent=2)
+
+
 @mcp.resource("nexus://missions/{mission_id}/findings")
 def findings_resource(mission_id: str) -> str:
     """Read findings attached to a mission as a JSON resource."""
@@ -198,8 +241,8 @@ def research_mission_planning(objective: str, scope: str = "Public and explicitl
     return (
         "Develop a research plan for this mission. Decompose it into answerable questions, "
         "identify primary sources and alternative explanations, define evidence requirements, "
-        "and specify measurable completion criteria. Clearly label assumptions and unknowns.\\n\\n"
-        f"OBJECTIVE: {objective}\\nSCOPE: {scope}"
+        "and specify measurable completion criteria. Clearly label assumptions and unknowns.\n\n"
+        f"OBJECTIVE: {objective}\nSCOPE: {scope}"
     )
 
 
@@ -209,9 +252,10 @@ def evidence_critical_review(claim: str, evidence: str) -> str:
     return (
         "Critically assess the claim against the supplied evidence. Identify unsupported leaps, "
         "missing context, source limitations, possible confounders, contradictory evidence and "
-        "what would falsify the claim. Do not assume the claim is true.\\n\\n"
-        f"CLAIM: {claim}\\nEVIDENCE: {evidence}"
+        "what would falsify the claim. Do not assume the claim is true.\n\n"
+        f"CLAIM: {claim}\nEVIDENCE: {evidence}"
     )
+
 
 if __name__ == "__main__":
     api_token = os.getenv("NEXUS_API_TOKEN", "").strip()
