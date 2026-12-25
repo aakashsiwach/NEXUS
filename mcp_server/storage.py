@@ -52,6 +52,13 @@ def initialize() -> None:
             updated_at TEXT NOT NULL
         );
         CREATE INDEX IF NOT EXISTS idx_tasks_mission ON tasks(mission_id, position, created_at);
+        CREATE TABLE IF NOT EXISTS task_dependencies (
+            task_id TEXT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+            depends_on_task_id TEXT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+            PRIMARY KEY(task_id, depends_on_task_id),
+            CHECK(task_id != depends_on_task_id)
+        );
+        CREATE INDEX IF NOT EXISTS idx_task_dependencies_task ON task_dependencies(task_id);
         CREATE TABLE IF NOT EXISTS findings (
             id TEXT PRIMARY KEY,
             mission_id TEXT NOT NULL REFERENCES missions(id) ON DELETE CASCADE,
@@ -205,3 +212,49 @@ def search_findings(query: str, mission_id: str | None = None, limit: int = 25) 
     with _connect() as db:
         rows = db.execute(sql, args).fetchall()
     return [dict(row) for row in rows]
+
+
+
+def set_task_dependencies(task_id: str, dependency_ids: list[str]) -> list[str] | None:
+    """Replace a task's dependencies after enforcing same-mission and acyclic links."""
+    unique_ids = list(dict.fromkeys(dependency_ids))
+    with _connect() as db:
+        task = db.execute("SELECT mission_id FROM tasks WHERE id=?", (task_id,)).fetchone()
+        if not task:
+            return None
+        for dependency_id in unique_ids:
+            dependency = db.execute(
+                "SELECT mission_id FROM tasks WHERE id=?", (dependency_id,)
+            ).fetchone()
+            if not dependency or dependency["mission_id"] != task["mission_id"]:
+                raise ValueError("Dependencies must reference tasks in the same mission")
+            if dependency_id == task_id:
+                raise ValueError("A task cannot depend on itself")
+            reachable = db.execute(
+                """WITH RECURSIVE ancestors(id) AS (
+                       SELECT depends_on_task_id FROM task_dependencies WHERE task_id=?
+                       UNION
+                       SELECT td.depends_on_task_id FROM task_dependencies td
+                       JOIN ancestors a ON td.task_id=a.id
+                   )
+                   SELECT 1 FROM ancestors WHERE id=? LIMIT 1""",
+                (dependency_id, task_id),
+            ).fetchone()
+            if reachable:
+                raise ValueError("Dependency would create a cycle")
+        db.execute("DELETE FROM task_dependencies WHERE task_id=?", (task_id,))
+        db.executemany(
+            "INSERT INTO task_dependencies(task_id, depends_on_task_id) VALUES(?,?)",
+            [(task_id, dependency_id) for dependency_id in unique_ids],
+        )
+        _event(db, task["mission_id"], "TASK_DEPENDENCIES_SET", f"{task_id}: {unique_ids}")
+    return unique_ids
+
+
+def list_task_dependencies(task_id: str) -> list[str]:
+    with _connect() as db:
+        rows = db.execute(
+            "SELECT depends_on_task_id FROM task_dependencies WHERE task_id=? ORDER BY depends_on_task_id",
+            (task_id,),
+        ).fetchall()
+    return [row["depends_on_task_id"] for row in rows]
