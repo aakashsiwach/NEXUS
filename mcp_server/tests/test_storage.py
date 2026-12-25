@@ -24,6 +24,23 @@ class StorageTests(unittest.TestCase):
         updated = storage.set_status(mission["id"], "RESEARCHING")
         self.assertEqual(updated["status"], "RESEARCHING")
 
+    def test_tasks_are_ordered_and_status_changes_are_persisted(self):
+        mission = storage.create_mission("Test", "Plan research", "Local test", 3, 2.5)
+        later = storage.create_task(mission["id"], "Second task", priority=4)
+        first = storage.create_task(mission["id"], "First task", priority=1)
+        tasks = storage.list_tasks(mission["id"])
+        self.assertEqual([task["id"] for task in tasks], [later["id"], first["id"]])
+        updated = storage.set_task_status(first["id"], "IN_PROGRESS", "Started")
+        self.assertEqual(updated["status"], "IN_PROGRESS")
+        self.assertEqual(storage.list_tasks(mission["id"])[1]["status"], "IN_PROGRESS")
+
+    def test_task_creation_requires_existing_mission(self):
+        self.assertIsNone(storage.create_task("missing", "Orphan task"))
+
+    def test_invalid_task_status_is_rejected(self):
+        with self.assertRaises(ValueError):
+            storage.set_task_status("missing", "RUNNING")
+
     def test_findings_can_be_added_and_searched(self):
         mission = storage.create_mission("Test", "Find evidence", "Test scope", 2, 1.0)
         finding = storage.add_finding(
