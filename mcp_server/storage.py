@@ -342,3 +342,15 @@ def list_source_inspections(mission_id: str, limit: int = 50) -> list[dict[str, 
             (mission_id, limit),
         ).fetchall()
     return [dict(row) for row in rows]
+
+
+
+def list_inspected_finding_ids(mission_id: str) -> set[str]:
+    """Return finding IDs with at least one successful page retrieval."""
+    with _connect() as db:
+        rows = db.execute(
+            """SELECT DISTINCT finding_id FROM source_inspections
+               WHERE mission_id=? AND inspection_status='INSPECTED'""",
+            (mission_id,),
+        ).fetchall()
+    return {row["finding_id"] for row in rows}
