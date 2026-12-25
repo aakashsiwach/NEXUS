@@ -62,6 +62,7 @@ def initialize() -> None:
         CREATE TABLE IF NOT EXISTS findings (
             id TEXT PRIMARY KEY,
             mission_id TEXT NOT NULL REFERENCES missions(id) ON DELETE CASCADE,
+            task_id TEXT REFERENCES tasks(id) ON DELETE SET NULL,
             title TEXT NOT NULL,
             content TEXT NOT NULL,
             source_url TEXT,
@@ -69,6 +70,7 @@ def initialize() -> None:
             created_at TEXT NOT NULL
         );
         CREATE INDEX IF NOT EXISTS idx_findings_mission ON findings(mission_id, created_at);
+        CREATE INDEX IF NOT EXISTS idx_findings_task ON findings(task_id, created_at);
         CREATE TABLE IF NOT EXISTS audit_events (
             id TEXT PRIMARY KEY,
             mission_id TEXT NOT NULL REFERENCES missions(id) ON DELETE CASCADE,
@@ -78,6 +80,10 @@ def initialize() -> None:
         );
         CREATE INDEX IF NOT EXISTS idx_audit_mission ON audit_events(mission_id, created_at);
         """)
+        finding_columns = {row["name"] for row in db.execute("PRAGMA table_info(findings)")}
+        if "task_id" not in finding_columns:
+            db.execute("ALTER TABLE findings ADD COLUMN task_id TEXT REFERENCES tasks(id) ON DELETE SET NULL")
+        db.execute("CREATE INDEX IF NOT EXISTS idx_findings_task ON findings(task_id, created_at)")
 
 
 def _event(db: sqlite3.Connection, mission_id: str, event_type: str, details: str) -> None:
@@ -173,16 +179,23 @@ def set_task_status(task_id: str, status: str, note: str = "") -> dict[str, Any]
 
 
 def add_finding(
-    mission_id: str, title: str, content: str, source_url: str | None, evidence_type: str
+    mission_id: str, title: str, content: str, source_url: str | None, evidence_type: str,
+    task_id: str | None = None,
 ) -> dict[str, Any] | None:
     finding_id, now = str(uuid.uuid4()), _now()
     with _connect() as db:
         if not db.execute("SELECT 1 FROM missions WHERE id=?", (mission_id,)).fetchone():
             return None
+        if task_id:
+            task = db.execute(
+                "SELECT mission_id FROM tasks WHERE id=?", (task_id,)
+            ).fetchone()
+            if not task or task["mission_id"] != mission_id:
+                raise ValueError("Finding task must belong to the same mission")
         db.execute(
-            """INSERT INTO findings(id,mission_id,title,content,source_url,evidence_type,created_at)
-               VALUES(?,?,?,?,?,?,?)""",
-            (finding_id, mission_id, title, content, source_url, evidence_type, now),
+            """INSERT INTO findings(id,mission_id,task_id,title,content,source_url,evidence_type,created_at)
+               VALUES(?,?,?,?,?,?,?,?)""",
+            (finding_id, mission_id, task_id, title, content, source_url, evidence_type, now),
         )
         _event(db, mission_id, "FINDING_ADDED", title)
         row = db.execute("SELECT * FROM findings WHERE id=?", (finding_id,)).fetchone()
