@@ -27,6 +27,7 @@ This roadmap is intentionally incremental. Each phase should deliver a working c
 - [x] Initial provider-independent planner that decomposes objectives into research and counter-evidence tasks.
 - [x] Outbound MCP client gateway with server allowlists, tool discovery and read-only invocation.
 - [x] Bounded dependency-aware research worker using configured MCP search tools; excerpts remain unverified.
+- [x] Deterministic next-work recommendation for dependency-ready tasks and blockers.
 - [ ] Structured claim and source records.
 - [ ] Citation/source verification pass.
 - [ ] Skeptical review pass that searches for counter-evidence.
