@@ -2,7 +2,7 @@
 
 A first working MCP service for NEXUS. It exposes mission and research-finding tools over **MCP Streamable HTTP**.
 
-> This service is a persistence and tool-integration layer. It does not itself run an autonomous LLM research worker. Connect an AI host/model that supports MCP, then add a separately configured model gateway and worker runtime.
+> NEXUS now includes a bounded, tool-driven search worker. It does not yet include an autonomous LLM researcher or claim synthesizer; search-result excerpts are stored as unverified evidence until a source-inspection stage is implemented.
 
 ## Tools
 
