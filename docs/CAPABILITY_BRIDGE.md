@@ -4,7 +4,11 @@
 
 NEXUS should use its own configured AI models and an extensible set of tools through a capability layer. Model providers supply inference; MCP servers and other adapters supply tools and data access; the NEXUS orchestrator combines them into durable research workflows.
 
-This is a design specification, not a claim that integrations are already implemented. It does not give NEXUS the ability to alter the rules of an external model provider.
+This document defines the target capability architecture. The repository now implements an initial outbound MCP client for configured Streamable HTTP servers, tool discovery, schema exposure, read-only allowlists and invocation. Model-provider routing and agent orchestration remain future work. It does not give NEXUS the ability to alter the rules of an external model provider.
+
+## Implemented capability baseline
+
+The current `mcp_server/mcp_gateway.py` reads `NEXUS_MCP_SERVERS` from runtime configuration, connects to configured HTTPS MCP endpoints, discovers advertised tool schemas, and permits autonomous invocation only for tool names explicitly present in both `allowed_tools` and `read_only_tools`. Secrets are referenced by environment-variable name through `header_env`; they are not stored in the registry JSON. `nexus_discover_capabilities`, `nexus_invoke_mcp_tool`, `nexus_get_next_work` and `nexus_execute_mission` expose this capability to connected agents. This is a tool bridge, not a model gateway: NEXUS does not yet host or route model inference.
 
 ## The key distinction
 
