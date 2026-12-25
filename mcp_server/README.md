@@ -13,13 +13,16 @@ A first working MCP service for NEXUS. It exposes mission and research-finding t
 | `nexus_list_missions` | List recent missions |
 | `nexus_get_mission` | Read mission details |
 | `nexus_set_mission_status` | Update mission lifecycle status |
+| `nexus_create_task` | Add an ordered research task to a mission |
+| `nexus_list_tasks` | List tasks in mission order |
+| `nexus_set_task_status` | Track task progress and blockers |
 | `nexus_add_finding` | Persist a finding with optional source URL |
 | `nexus_list_findings` | List findings for a mission |
 | `nexus_search_findings` | Search persisted findings |
 
 ## MCP resources and prompts
 
-Resources: `nexus://missions`, `nexus://missions/{mission_id}`, and `nexus://missions/{mission_id}/findings`.
+Resources: `nexus://missions`, `nexus://missions/{mission_id}`, `nexus://missions/{mission_id}/tasks`, and `nexus://missions/{mission_id}/findings`.
 
 Prompts: `research_mission_planning` and `evidence_critical_review`.
 
@@ -84,6 +87,6 @@ Attach a persistent disk mounted at `/var/data` before relying on mission persis
 
 ## Current implementation boundary
 
-Implemented: Streamable HTTP MCP server, health endpoint, optional bearer-token gate (MCP calls remain disabled until configured), SQLite schema, mission lifecycle, findings persistence/search, three read resources, two reusable prompts and input validation.
+Implemented: Streamable HTTP MCP server, health endpoint, optional bearer-token gate (MCP calls remain disabled until configured), SQLite schema, mission lifecycle, ordered research-task persistence/status tracking, findings persistence/search, four read resources, two reusable prompts and input validation.
 
 Not yet implemented: autonomous LLM worker, external search integrations, multi-model routing, background queue, tenant/role authorization, Postgres backend, durable workflow engine and cloud GPU scheduling. SQLite persistence on Render also requires a persistent disk; the free service currently has ephemeral storage.
