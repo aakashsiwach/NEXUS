@@ -16,7 +16,8 @@ from starlette.responses import JSONResponse
 
 from storage import (
     add_finding, add_source_inspection, create_mission, create_task, get_finding,
-    get_mission, initialize, list_findings, list_source_inspections, list_missions,
+    get_mission, initialize, list_findings, list_inspected_finding_ids,
+    list_source_inspections, list_missions,
     list_tasks, search_findings, set_status, set_task_status,
     set_task_dependencies, list_task_dependencies,
 )
@@ -270,6 +271,12 @@ def nexus_inspect_finding(finding_id: str) -> dict:
     if not finding:
         raise ValueError("Finding not found")
     source_url = (finding.get("source_url") or "").strip()
+    if finding_id in list_inspected_finding_ids(finding["mission_id"]):
+        return {
+            "finding_id": finding_id,
+            "inspection_status": "ALREADY_INSPECTED",
+            "factual_verification": "NOT_PERFORMED",
+        }
     if not source_url:
         raise ValueError("Finding has no source URL to inspect")
     try:
@@ -329,10 +336,7 @@ def nexus_inspect_mission_sources(mission_id: str, max_sources: int = 5) -> dict
     if not 1 <= max_sources <= 20:
         raise ValueError("max_sources must be between 1 and 20")
     findings = list_findings(mission_id, 200)
-    inspected_ids = {
-        record["finding_id"] for record in list_source_inspections(mission_id, 200)
-        if record["inspection_status"] == "INSPECTED"
-    }
+    inspected_ids = list_inspected_finding_ids(mission_id)
     candidates = [
         finding for finding in findings
         if finding.get("source_url") and finding["id"] not in inspected_ids
