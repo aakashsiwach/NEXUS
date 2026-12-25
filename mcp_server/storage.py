@@ -1,4 +1,4 @@
-"""SQLite persistence for NEXUS MCP missions and research findings."""
+"""SQLite persistence for NEXUS missions, tasks and research findings."""
 from __future__ import annotations
 
 import os
@@ -10,6 +10,7 @@ from typing import Any
 
 DEFAULT_DB = Path(os.getenv("NEXUS_DB_PATH", "./data/nexus.db"))
 VALID_STATUSES = {"CREATED", "PLANNING", "RESEARCHING", "PAUSED", "COMPLETED", "CANCELLED", "FAILED"}
+VALID_TASK_STATUSES = {"PENDING", "IN_PROGRESS", "BLOCKED", "COMPLETED", "CANCELLED"}
 
 
 def _now() -> str:
@@ -39,6 +40,18 @@ def initialize() -> None:
             created_at TEXT NOT NULL,
             updated_at TEXT NOT NULL
         );
+        CREATE TABLE IF NOT EXISTS tasks (
+            id TEXT PRIMARY KEY,
+            mission_id TEXT NOT NULL REFERENCES missions(id) ON DELETE CASCADE,
+            title TEXT NOT NULL,
+            description TEXT NOT NULL,
+            status TEXT NOT NULL,
+            priority INTEGER NOT NULL,
+            position INTEGER NOT NULL,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_tasks_mission ON tasks(mission_id, position, created_at);
         CREATE TABLE IF NOT EXISTS findings (
             id TEXT PRIMARY KEY,
             mission_id TEXT NOT NULL REFERENCES missions(id) ON DELETE CASCADE,
@@ -56,6 +69,7 @@ def initialize() -> None:
             details TEXT NOT NULL,
             created_at TEXT NOT NULL
         );
+        CREATE INDEX IF NOT EXISTS idx_audit_mission ON audit_events(mission_id, created_at);
         """)
 
 
@@ -98,15 +112,57 @@ def set_status(mission_id: str, status: str, note: str = "") -> dict[str, Any] |
         raise ValueError(f"Invalid status. Choose one of: {', '.join(sorted(VALID_STATUSES))}")
     now = _now()
     with _connect() as db:
-        cursor = db.execute(
-            "UPDATE missions SET status=?, updated_at=? WHERE id=?",
-            (status, now, mission_id),
-        )
+        cursor = db.execute("UPDATE missions SET status=?, updated_at=? WHERE id=?", (status, now, mission_id))
         if cursor.rowcount == 0:
             return None
         _event(db, mission_id, "STATUS_CHANGED", f"{status}: {note[:1000]}")
         row = db.execute("SELECT * FROM missions WHERE id=?", (mission_id,)).fetchone()
     return dict(row)
+
+
+def create_task(
+    mission_id: str, title: str, description: str = "", priority: int = 3, position: int | None = None
+) -> dict[str, Any] | None:
+    task_id, now = str(uuid.uuid4()), _now()
+    with _connect() as db:
+        if not db.execute("SELECT 1 FROM missions WHERE id=?", (mission_id,)).fetchone():
+            return None
+        if position is None:
+            position = db.execute(
+                "SELECT COALESCE(MAX(position), 0) + 1 FROM tasks WHERE mission_id=?", (mission_id,)
+            ).fetchone()[0]
+        db.execute(
+            """INSERT INTO tasks(id,mission_id,title,description,status,priority,position,created_at,updated_at)
+               VALUES(?,?,?,?,?,?,?,?,?)""",
+            (task_id, mission_id, title, description, "PENDING", priority, position, now, now),
+        )
+        _event(db, mission_id, "TASK_CREATED", title)
+        row = db.execute("SELECT * FROM tasks WHERE id=?", (task_id,)).fetchone()
+    return dict(row)
+
+
+def list_tasks(mission_id: str, limit: int = 100) -> list[dict[str, Any]]:
+    with _connect() as db:
+        rows = db.execute(
+            "SELECT * FROM tasks WHERE mission_id=? ORDER BY position ASC, created_at ASC LIMIT ?",
+            (mission_id, limit),
+        ).fetchall()
+    return [dict(row) for row in rows]
+
+
+def set_task_status(task_id: str, status: str, note: str = "") -> dict[str, Any] | None:
+    status = status.upper()
+    if status not in VALID_TASK_STATUSES:
+        raise ValueError(f"Invalid task status. Choose one of: {', '.join(sorted(VALID_TASK_STATUSES))}")
+    now = _now()
+    with _connect() as db:
+        row = db.execute("SELECT mission_id FROM tasks WHERE id=?", (task_id,)).fetchone()
+        if not row:
+            return None
+        db.execute("UPDATE tasks SET status=?, updated_at=? WHERE id=?", (status, now, task_id))
+        _event(db, row["mission_id"], "TASK_STATUS_CHANGED", f"{task_id} {status}: {note[:1000]}")
+        updated = db.execute("SELECT * FROM tasks WHERE id=?", (task_id,)).fetchone()
+    return dict(updated)
 
 
 def add_finding(
