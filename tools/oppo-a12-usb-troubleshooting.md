@@ -148,3 +148,21 @@ Next diagnostic:
 - With the OPPO connected, inspect Device Manager for any newly appearing entry under Portable Devices, Other devices, or any MTP/Android-related category.
 - If an unknown/MTP-related entry appears, capture its exact displayed name, Device status/error code, and Hardware Ids.
 - If no such entry appears, report that explicitly. Do not make driver changes yet.
+
+
+## Latest MTP enumeration check
+
+With the OPPO connected, the user checked Device Manager and confirmed:
+- No Portable Devices category/entry is present.
+- No Other devices category/entry is present.
+
+Interpretation:
+- Windows is not currently showing an MTP/portable-device interface.
+- The previously observed OPPO USB hardware ID still establishes USB-level detection only; it does not establish access to phone storage.
+- This is consistent with the phone not exposing MTP while locked, but the exact cause remains unconfirmed.
+
+Next safe checks:
+1. Ask whether the owner can unlock the phone normally using the correct PIN. Do not attempt to bypass or defeat the lock.
+2. If it can be unlocked, connect the phone while unlocked, open the Android USB notification, and select File Transfer (MTP) if that option is offered. Then recheck Device Manager and File Explorer.
+3. If it cannot be unlocked, do not expect Windows MTP access to be available; preserve the phone as-is and consider OPPO-authorized support or a reputable data-recovery specialist if the data is important.
+4. Optionally test a known-good data cable and a direct USB port, changing only one variable at a time. Do not reset, flash, unlock the bootloader, or install random driver packages.
