@@ -29,7 +29,9 @@ def summarize_next_work(tasks: list[dict], limit: int = 5) -> dict:
                 ],
             })
     ready.sort(key=lambda task: (task.get("priority", 3), task.get("position", 0)))
-    if ready:
+    if not tasks:
+        action = "PLAN_MISSION"
+    elif ready:
         action = "EXECUTE_READY_TASKS"
     elif blocked:
         action = "RESOLVE_BLOCKERS"
