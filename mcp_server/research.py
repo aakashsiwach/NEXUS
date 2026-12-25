@@ -1,67 +1,45 @@
-"""Bounded research execution using a pluggable search provider."""
+"""Bounded research execution through configured, read-only MCP capabilities."""
 from __future__ import annotations
 
-import json
-import os
 import re
-import urllib.error
-import urllib.request
 from typing import Protocol
-from urllib.parse import urlparse
+
+from mcp_gateway import (
+    build_search_arguments,
+    choose_search_tool,
+    discover_capabilities,
+    invoke_read_only_tool,
+    normalize_search_results,
+)
 
 
 class SearchProvider(Protocol):
     name: str
 
     def search(self, query: str, limit: int = 5) -> list[dict]:
-        """Return results with title, url, content and optional published_date."""
+        """Return source records with title, URL, content and optional date."""
 
 
-class TavilySearchProvider:
-    """Tavily adapter; API key is read from the environment and never persisted."""
+class MCPToolSearchProvider:
+    """Adapts an explicitly allowlisted read-only MCP search tool to the worker."""
 
-    name = "tavily"
-
-    def __init__(self, api_key: str | None = None, timeout: int = 20):
-        self.api_key = (api_key or os.getenv("TAVILY_API_KEY", "")).strip()
-        self.timeout = timeout
-        if not self.api_key:
-            raise RuntimeError("TAVILY_API_KEY is required to execute research tasks")
+    def __init__(self):
+        capability_report = discover_capabilities()
+        self.tool = choose_search_tool(capability_report["discovered_tools"])
+        if not self.tool:
+            errors = capability_report.get("errors") or []
+            detail = f"; connection errors: {errors}" if errors else ""
+            raise RuntimeError(
+                "No configured read-only MCP search capability is available. "
+                "Configure NEXUS_MCP_SERVERS with an allowed search tool in read_only_tools."
+                + detail
+            )
+        self.name = f"mcp:{self.tool['server']}.{self.tool['name']}"
 
     def search(self, query: str, limit: int = 5) -> list[dict]:
-        payload = json.dumps({
-            "api_key": self.api_key,
-            "query": query[:1000],
-            "max_results": max(1, min(limit, 10)),
-            "search_depth": "basic",
-            "include_answer": False,
-            "include_raw_content": False,
-        }).encode("utf-8")
-        request = urllib.request.Request(
-            "https://api.tavily.com/search",
-            data=payload,
-            headers={"Content-Type": "application/json", "Accept": "application/json"},
-            method="POST",
-        )
-        try:
-            with urllib.request.urlopen(request, timeout=self.timeout) as response:
-                data = json.loads(response.read(2_000_000).decode("utf-8"))
-        except (urllib.error.URLError, TimeoutError, ValueError) as exc:
-            raise RuntimeError(f"Search provider request failed: {exc}") from exc
-        results = []
-        for item in data.get("results", []):
-            url = str(item.get("url", "")).strip()
-            parsed = urlparse(url)
-            if parsed.scheme not in {"http", "https"} or not parsed.netloc:
-                continue
-            results.append({
-                "title": str(item.get("title", "Untitled source"))[:500],
-                "url": url[:2000],
-                "content": str(item.get("content", ""))[:12000],
-                "published_date": str(item.get("published_date") or "")[:100],
-                "score": item.get("score"),
-            })
-        return results
+        arguments = build_search_arguments(self.tool, query, limit)
+        payload = invoke_read_only_tool(self.tool["server"], self.tool["name"], arguments)
+        return normalize_search_results(payload)
 
 
 def _query_for_task(title: str, description: str) -> str:
@@ -78,7 +56,7 @@ def execute_mission(
     set_status=None,
     save_finding=None,
 ) -> dict:
-    """Execute only dependency-ready tasks; each task is marked complete or blocked."""
+    """Execute dependency-ready tasks using the configured MCP capability gateway."""
     if not 1 <= max_tasks <= 20:
         raise ValueError("max_tasks must be between 1 and 20")
     if not 1 <= results_per_task <= 10:
@@ -97,7 +75,7 @@ def execute_mission(
             "executed": 0, "outcomes": [],
             "remaining_pending": sum(1 for task in by_id.values() if task["status"] == "PENDING"),
         }
-    selected = provider or TavilySearchProvider()
+    selected = provider or MCPToolSearchProvider()
     while executed < max_tasks:
         eligible = [
             task for task in by_id.values()
@@ -115,18 +93,18 @@ def execute_mission(
             results = selected.search(query, results_per_task)
             saved = []
             for result in results:
-                content = result["content"]
+                content = result.get("content", "")
                 if result.get("published_date"):
                     content += f"\nPublished: {result['published_date']}"
                 if save_finding:
                     finding = save_finding(
-                        mission_id, task["id"], result["title"], content,
-                        result["url"], "unverified",
+                        mission_id, task["id"], result.get("title", "Untitled source"),
+                        content, result.get("url") or None, "unverified",
                     )
                     if finding:
                         saved.append(finding["id"])
             if set_status:
-                set_status(task["id"], "COMPLETED", f"Saved {len(saved)} source records")
+                set_status(task["id"], "COMPLETED", f"Saved {len(saved)} unverified source records")
             task["status"] = "COMPLETED"
             outcomes.append({
                 "task_id": task["id"], "status": "COMPLETED",
