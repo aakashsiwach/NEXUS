@@ -6,6 +6,7 @@ untrusted data. Autonomous invocation is restricted to the configured read-only 
 from __future__ import annotations
 
 import asyncio
+import ipaddress
 import json
 import os
 import re
@@ -260,6 +261,12 @@ def build_inspection_arguments(tool: dict, url: str) -> dict:
     hostname = parsed.hostname.lower().rstrip(".")
     if hostname in {"localhost", "localhost.localdomain"} or hostname.endswith((".localhost", ".local", ".internal")):
         raise ValueError("Local and internal source URLs are not eligible for inspection")
+    try:
+        address = ipaddress.ip_address(hostname)
+    except ValueError:
+        address = None
+    if address and (not address.is_global or address.is_multicast or address.is_reserved):
+        raise ValueError("Non-public IP addresses are not eligible for source inspection")
     properties = (tool.get("input_schema") or {}).get("properties") or {}
     url_field = next((name for name in ("url", "uri", "source_url", "page_url", "target_url", "link") if name in properties), None)
     if not url_field:
