@@ -188,7 +188,19 @@ def nexus_get_next_work(mission_id: str, limit: int = 5) -> dict:
     tasks = list_tasks(mission_id, 200)
     for task in tasks:
         task["depends_on"] = list_task_dependencies(task["id"])
-    return {"mission_id": mission_id, **summarize_next_work(tasks, limit)}
+    summary = summarize_next_work(tasks, limit)
+    if summary["recommended_action"] == "MISSION_COMPLETE":
+        findings = list_findings(mission_id, 200)
+        inspected_ids = list_inspected_finding_ids(mission_id)
+        uninspected = [
+            finding for finding in findings
+            if finding.get("source_url") and finding["id"] not in inspected_ids
+        ]
+        if uninspected:
+            summary["recommended_action"] = "INSPECT_SOURCES"
+            summary["uninspected_source_count"] = len(uninspected)
+            summary["uninspected_finding_ids"] = [finding["id"] for finding in uninspected[:limit]]
+    return {"mission_id": mission_id, **summary}
 
 
 @mcp.tool()
@@ -434,7 +446,19 @@ def nexus_execute_mission(
             item["status"] == "BLOCKED" for item in result["outcomes"]
         )
         if remaining == 0 and not blocked:
-            set_status(mission_id, "COMPLETED", "All currently planned tasks completed")
+            findings = list_findings(mission_id, 200)
+            inspected_ids = list_inspected_finding_ids(mission_id)
+            pending_inspections = sum(
+                1 for finding in findings
+                if finding.get("source_url") and finding["id"] not in inspected_ids
+            )
+            result["pending_source_inspections"] = pending_inspections
+            if pending_inspections:
+                result["status"] = "RESEARCHING"
+                set_status(mission_id, "RESEARCHING", "Research tasks complete; source inspection remains")
+            else:
+                result["status"] = "COMPLETED"
+                set_status(mission_id, "COMPLETED", "All currently planned tasks and source inspections completed")
         elif blocked or result.get("remaining_in_progress", 0) > 0 or (remaining > 0 and not result["outcomes"]):
             set_status(mission_id, "PAUSED", "Research is waiting on active work, a blocker or a dependency")
         return result
