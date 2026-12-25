@@ -250,7 +250,9 @@ def nexus_execute_mission(
             ),
         )
         remaining = result["remaining_pending"]
-        blocked = any(item["status"] == "BLOCKED" for item in result["outcomes"])
+        blocked = any(task["status"] == "BLOCKED" for task in tasks) or any(
+            item["status"] == "BLOCKED" for item in result["outcomes"]
+        )
         if remaining == 0 and not blocked:
             set_status(mission_id, "COMPLETED", "All currently planned tasks completed")
         elif blocked:
