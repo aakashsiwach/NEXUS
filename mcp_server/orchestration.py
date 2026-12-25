@@ -59,3 +59,16 @@ def summarize_next_work(tasks: list[dict], limit: int = 5) -> dict:
             "completed": sum(1 for task in tasks if task.get("status") == "COMPLETED"),
         },
     }
+
+
+
+def apply_source_inspection_gate(summary: dict, uninspected_finding_ids: list[str], limit: int = 5) -> dict:
+    """Prevent declaring a mission complete while saved source URLs remain uninspected."""
+    if not 1 <= limit <= 50:
+        raise ValueError("limit must be between 1 and 50")
+    result = dict(summary)
+    if result.get("recommended_action") == "MISSION_COMPLETE" and uninspected_finding_ids:
+        result["recommended_action"] = "INSPECT_SOURCES"
+        result["uninspected_source_count"] = len(uninspected_finding_ids)
+        result["uninspected_finding_ids"] = uninspected_finding_ids[:limit]
+    return result
