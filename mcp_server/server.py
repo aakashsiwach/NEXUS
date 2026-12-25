@@ -27,7 +27,7 @@ from mcp_gateway import (
     CapabilityUnavailable, MCPToolPageInspector, discover_capabilities,
     inspect_source_url, invoke_read_only_tool,
 )
-from orchestration import summarize_next_work
+from orchestration import apply_source_inspection_gate, summarize_next_work
 
 mcp = FastMCP(
     "NEXUS Research MCP",
@@ -189,17 +189,13 @@ def nexus_get_next_work(mission_id: str, limit: int = 5) -> dict:
     for task in tasks:
         task["depends_on"] = list_task_dependencies(task["id"])
     summary = summarize_next_work(tasks, limit)
-    if summary["recommended_action"] == "MISSION_COMPLETE":
-        findings = list_findings(mission_id, 200)
-        inspected_ids = list_inspected_finding_ids(mission_id)
-        uninspected = [
-            finding for finding in findings
-            if finding.get("source_url") and finding["id"] not in inspected_ids
-        ]
-        if uninspected:
-            summary["recommended_action"] = "INSPECT_SOURCES"
-            summary["uninspected_source_count"] = len(uninspected)
-            summary["uninspected_finding_ids"] = [finding["id"] for finding in uninspected[:limit]]
+    findings = list_findings(mission_id, 200)
+    inspected_ids = list_inspected_finding_ids(mission_id)
+    uninspected_ids = [
+        finding["id"] for finding in findings
+        if finding.get("source_url") and finding["id"] not in inspected_ids
+    ]
+    summary = apply_source_inspection_gate(summary, uninspected_ids, limit)
     return {"mission_id": mission_id, **summary}
 
 
