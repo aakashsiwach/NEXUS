@@ -143,7 +143,10 @@ def nexus_list_tasks(mission_id: str, limit: int = 100) -> list[dict]:
         raise ValueError("limit must be between 1 and 200")
     if not get_mission(mission_id):
         raise ValueError("Mission not found")
-    return list_tasks(mission_id, limit)
+    tasks = list_tasks(mission_id, limit)
+    for task in tasks:
+        task["depends_on"] = list_task_dependencies(task["id"])
+    return tasks
 
 
 @mcp.tool()
@@ -164,14 +167,16 @@ def nexus_plan_mission(mission_id: str, max_tasks: int = 20) -> dict:
     if not 1 <= max_tasks <= 20:
         raise ValueError("max_tasks must be between 1 and 20")
     plan = build_plan(mission["objective"], mission["scope"], max_tasks=max_tasks)
+    existing_tasks = list_tasks(mission_id, 200)
+    next_position = max((task["position"] for task in existing_tasks), default=0) + 1
     created = []
-    for position, definition in enumerate(plan["tasks"], start=1):
+    for offset, definition in enumerate(plan["tasks"]):
         task = create_task(
             mission_id,
             definition["title"],
             definition.get("description", ""),
             int(definition.get("priority", 3)),
-            position=position,
+            position=next_position + offset,
         )
         if not task:
             raise RuntimeError("Mission disappeared while saving the plan")
