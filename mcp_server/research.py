@@ -75,6 +75,8 @@ def execute_mission(
     provider: SearchProvider | None = None,
     max_tasks: int = 5,
     results_per_task: int = 5,
+    set_status=None,
+    save_finding=None,
 ) -> dict:
     """Execute only dependency-ready tasks; each task is marked complete or blocked."""
     if not 1 <= max_tasks <= 20:
@@ -82,16 +84,51 @@ def execute_mission(
     if not 1 <= results_per_task <= 10:
         raise ValueError("results_per_task must be between 1 and 10")
     selected = provider or TavilySearchProvider()
-    by_id = {task["id"]: task for task in tasks}
-    eligible = [
-        task for task in tasks
-        if task["status"] == "PENDING"
-        and all(by_id.get(dep, {}).get("status") == "COMPLETED" for dep in task.get("depends_on", []))
-    ]
+    by_id = {task["id"]: dict(task) for task in tasks}
     outcomes = []
-    for task in sorted(eligible, key=lambda item: (item["priority"], item["position"]))[:max_tasks]:
-        outcomes.append({
-            "task_id": task["id"],
-            "query": _query_for_task(task["title"], task.get("description", "")),
-        })
-    return {"mission_id": mission_id, "provider": selected.name, "ready_tasks": outcomes}
+    executed = 0
+    while executed < max_tasks:
+        eligible = [
+            task for task in by_id.values()
+            if task["status"] == "PENDING"
+            and all(by_id.get(dep, {}).get("status") == "COMPLETED" for dep in task.get("depends_on", []))
+        ]
+        if not eligible:
+            break
+        task = sorted(eligible, key=lambda item: (item["priority"], item["position"]))[0]
+        query = _query_for_task(task["title"], task.get("description", ""))
+        if set_status:
+            set_status(task["id"], "IN_PROGRESS", "Research worker started")
+        task["status"] = "IN_PROGRESS"
+        try:
+            results = selected.search(query, results_per_task)
+            saved = []
+            for result in results:
+                content = result["content"]
+                if result.get("published_date"):
+                    content += f"\\nPublished: {result['published_date']}"
+                if save_finding:
+                    finding = save_finding(
+                        mission_id, task["id"], result["title"], content,
+                        result["url"], "secondary_source",
+                    )
+                    if finding:
+                        saved.append(finding["id"])
+            if set_status:
+                set_status(task["id"], "COMPLETED", f"Saved {len(saved)} source records")
+            task["status"] = "COMPLETED"
+            outcomes.append({
+                "task_id": task["id"], "status": "COMPLETED",
+                "results_found": len(results), "findings_saved": len(saved),
+            })
+        except Exception as exc:
+            if set_status:
+                set_status(task["id"], "BLOCKED", str(exc)[:500])
+            task["status"] = "BLOCKED"
+            outcomes.append({"task_id": task["id"], "status": "BLOCKED", "error": str(exc)[:500]})
+        executed += 1
+    return {
+        "mission_id": mission_id, "provider": selected.name,
+        "executed": executed, "outcomes": outcomes,
+        "remaining_pending": sum(1 for task in by_id.values() if task["status"] == "PENDING"),
+    }
