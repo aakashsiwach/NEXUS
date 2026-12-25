@@ -13,7 +13,9 @@ from starlette.responses import JSONResponse
 from storage import (
     add_finding, create_mission, create_task, get_mission, initialize, list_findings,
     list_missions, list_tasks, search_findings, set_status, set_task_status,
+    set_task_dependencies, list_task_dependencies,
 )
+from planning import build_plan
 
 mcp = FastMCP(
     "NEXUS Research MCP",
@@ -65,7 +67,7 @@ def nexus_status() -> dict:
         "service": "NEXUS Research MCP",
         "capabilities": [
             "mission.create", "mission.list", "mission.get", "mission.status",
-            "task.create", "task.list", "task.status",
+            "task.create", "task.list", "task.status", "mission.plan",
             "finding.create", "finding.list", "finding.search",
         ],
         "persistence": "SQLite; configure NEXUS_DB_PATH to a persistent mounted volume",
@@ -154,6 +156,38 @@ def nexus_set_task_status(task_id: str, status: str, note: str = "") -> dict:
 
 
 @mcp.tool()
+def nexus_plan_mission(mission_id: str, max_tasks: int = 20) -> dict:
+    """Generate and persist a bounded research plan for an existing mission."""
+    mission = get_mission(mission_id)
+    if not mission:
+        raise ValueError("Mission not found")
+    if not 1 <= max_tasks <= 20:
+        raise ValueError("max_tasks must be between 1 and 20")
+    plan = build_plan(mission["objective"], mission["scope"], max_tasks=max_tasks)
+    created = []
+    for position, definition in enumerate(plan["tasks"], start=1):
+        task = create_task(
+            mission_id,
+            definition["title"],
+            definition.get("description", ""),
+            int(definition.get("priority", 3)),
+            position=position,
+        )
+        if not task:
+            raise RuntimeError("Mission disappeared while saving the plan")
+        dependency_ids = [created[index]["id"] for index in definition.get("depends_on", [])]
+        set_task_dependencies(task["id"], dependency_ids)
+        task["depends_on"] = dependency_ids
+        created.append(task)
+    return {
+        "mission_id": mission_id,
+        "planner": plan["provider"],
+        "task_count": len(created),
+        "tasks": created,
+    }
+
+
+@mcp.tool()
 def nexus_add_finding(
     mission_id: str,
     title: str,
@@ -223,7 +257,10 @@ def tasks_resource(mission_id: str) -> str:
     import json
     if not get_mission(mission_id):
         raise ValueError("Mission not found")
-    return json.dumps(list_tasks(mission_id, 200), indent=2)
+    tasks = list_tasks(mission_id, 200)
+    for task in tasks:
+        task["depends_on"] = list_task_dependencies(task["id"])
+    return json.dumps(tasks, indent=2)
 
 
 @mcp.resource("nexus://missions/{mission_id}/findings")
