@@ -21,8 +21,8 @@ This roadmap is intentionally incremental. Each phase should deliver a working c
 
 **Goal:** complete one bounded research mission end to end.
 
-- [ ] FastAPI mission creation and status endpoints.
-- [ ] Mission and task persistence in PostgreSQL.
+- [ ] FastAPI mission creation and status endpoints.\n- [x] MCP mission and task persistence tools (initial SQLite implementation).
+- [ ] Mission and task persistence in PostgreSQL (SQLite is the current development baseline).
 - [ ] Planner that decomposes a mission into a small question tree.
 - [ ] Search/retrieval adapters for approved public sources.
 - [ ] One or two bounded research workers.
