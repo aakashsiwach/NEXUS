@@ -2,9 +2,11 @@
 from __future__ import annotations
 
 import os
-from urllib.parse import urlparse
+import secrets
 
+import uvicorn
 from mcp.server.fastmcp import FastMCP
+from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 
@@ -24,6 +26,27 @@ mcp = FastMCP(
 )
 
 
+class BearerTokenMiddleware(BaseHTTPMiddleware):
+    """Protect MCP requests with a deployment-specific bearer token."""
+
+    def __init__(self, app, token: str):
+        super().__init__(app)
+        self.token = token
+
+    async def dispatch(self, request: Request, call_next):
+        if request.url.path == "/healthz":
+            return await call_next(request)
+        supplied = request.headers.get("authorization", "")
+        expected = f"Bearer {self.token}"
+        if not secrets.compare_digest(supplied, expected):
+            return JSONResponse(
+                {"error": "Unauthorized", "message": "A valid bearer token is required."},
+                status_code=401,
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+        return await call_next(request)
+
+
 @mcp.custom_route("/healthz", methods=["GET"])
 async def health(_: Request) -> JSONResponse:
     return JSONResponse({"status": "ok", "service": "nexus-mcp", "protocol": "MCP Streamable HTTP"})
@@ -40,6 +63,7 @@ def nexus_status() -> dict:
             "finding.create", "finding.list", "finding.search",
         ],
         "persistence": "SQLite; configure NEXUS_DB_PATH to a persistent mounted volume",
+        "authentication": "Bearer token required for MCP endpoint",
     }
 
 
@@ -106,6 +130,7 @@ def nexus_add_finding(
         raise ValueError("Unsupported evidence_type")
     normalized_url = source_url.strip() or None
     if normalized_url:
+        from urllib.parse import urlparse
         parsed = urlparse(normalized_url)
         if parsed.scheme not in {"http", "https"} or not parsed.netloc:
             raise ValueError("source_url must be an absolute http(s) URL")
@@ -136,7 +161,16 @@ def nexus_search_findings(query: str, mission_id: str = "", limit: int = 25) -> 
 
 
 if __name__ == "__main__":
+    api_token = os.getenv("NEXUS_API_TOKEN", "").strip()
+    if len(api_token) < 32:
+        raise RuntimeError("NEXUS_API_TOKEN must be configured with at least 32 characters.")
     initialize()
-    mcp.settings.host = os.getenv("HOST", "0.0.0.0")
-    mcp.settings.port = int(os.getenv("PORT", "8000"))
-    mcp.run(transport="streamable-http")
+    app = mcp.streamable_http_app()
+    app.add_middleware(BearerTokenMiddleware, token=api_token)
+    uvicorn.run(
+        app,
+        host=os.getenv("HOST", "0.0.0.0"),
+        port=int(os.getenv("PORT", "8000")),
+        proxy_headers=True,
+        forwarded_allow_ips="*",
+    )
