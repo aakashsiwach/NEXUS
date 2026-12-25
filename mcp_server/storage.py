@@ -70,7 +70,6 @@ def initialize() -> None:
             created_at TEXT NOT NULL
         );
         CREATE INDEX IF NOT EXISTS idx_findings_mission ON findings(mission_id, created_at);
-        CREATE INDEX IF NOT EXISTS idx_findings_task ON findings(task_id, created_at);
         CREATE TABLE IF NOT EXISTS audit_events (
             id TEXT PRIMARY KEY,
             mission_id TEXT NOT NULL REFERENCES missions(id) ON DELETE CASCADE,
