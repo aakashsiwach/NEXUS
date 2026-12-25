@@ -21,6 +21,9 @@ The NEXUS MCP service exposes durable research workspace tools and an outbound M
 | `nexus_set_task_status` | Track task progress and blockers |
 | `nexus_plan_mission` | Generate a bounded plan and persist ordered tasks with dependencies |
 | `nexus_execute_mission` | Execute dependency-ready tasks through a configured read-only MCP search tool and save unverified findings |
+| `nexus_inspect_finding` | Retrieve and persist the page behind one finding |
+| `nexus_inspect_mission_sources` | Inspect a bounded batch of saved source URLs |
+| `nexus_list_source_inspections` | Read persisted page content and inspection provenance |
 | `nexus_add_finding` | Persist a finding with optional source URL |
 | `nexus_list_findings` | List findings for a mission |
 | `nexus_search_findings` | Search persisted findings |
@@ -29,7 +32,7 @@ The NEXUS MCP service exposes durable research workspace tools and an outbound M
 
 Resources: `nexus://missions`, `nexus://missions/{mission_id}`, `nexus://missions/{mission_id}/tasks`, and `nexus://missions/{mission_id}/findings`.
 
-Prompts: `autonomous_research_loop`, `research_mission_planning` and `evidence_critical_review`. The autonomous loop prompt instructs a connected AI client to use NEXUS for next-work selection, bounded execution, findings persistence and continuation without routine human check-ins.
+Prompts: `autonomous_research_loop`, `research_mission_planning` and `evidence_critical_review`. The autonomous loop prompt instructs a connected AI client to use NEXUS for next-work selection, bounded execution, source-page inspection, findings persistence and continuation without routine human check-ins.
 
 The initial `rule_based` planner is deterministic and makes no model calls. Its provider contract (`PlanningProvider`) allows a future model-backed planner to be injected. Generated task dependencies are persisted and checked for same-mission references and cycles. The outbound MCP gateway discovers tools from servers configured in `NEXUS_MCP_SERVERS`; only tools listed in each server's `read_only_tools` allowlist can run autonomously. The research worker selects a discovered search-capable tool, executes dependency-ready tasks, and stores source URLs and excerpts against their originating task as `unverified`. The source-inspection tools can retrieve full page content through an explicitly allowlisted MCP page-fetch capability and persist it separately; page retrieval is not factual claim verification.
 
@@ -49,7 +52,7 @@ Set `NEXUS_MCP_SERVERS` to a JSON array in the runtime environment. Each entry h
 ]
 ```
 
-Set `RESEARCH_MCP_AUTH` as a deployment secret (for example, `Bearer <token>`). Replace `search_web` and `fetch_page` with actual tool names advertised by that MCP server. The search tool should accept a query-like input; the page-fetch tool should accept a URL-like input. Call `nexus_discover_capabilities` to inspect available tool names and schemas. The worker never invokes tools that are not explicitly listed in `read_only_tools`.
+Set `RESEARCH_MCP_AUTH` as a deployment secret (for example, `Bearer <token>`). Replace `search_web` and `fetch_page` with actual tool names advertised by that MCP server. The search tool should accept a query-like input; the page-fetch tool should accept a URL-like input. Call `nexus_discover_capabilities` to inspect available tool names and schemas. The worker never invokes tools that are not explicitly listed in `read_only_tools`. Source inspection rejects non-HTTP(S), credential-bearing, localhost, internal-domain and non-public IP-literal URLs. The remote MCP page-fetch provider must also enforce its own outbound network restrictions; NEXUS cannot validate a remote provider's DNS resolution policy.
 
 ## Local development
 
