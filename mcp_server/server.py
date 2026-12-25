@@ -165,6 +165,54 @@ def nexus_search_findings(query: str, mission_id: str = "", limit: int = 25) -> 
     return search_findings(query.strip(), mission_id.strip() or None, limit)
 
 
+
+@mcp.resource("nexus://missions")
+def missions_resource() -> str:
+    """Read the latest NEXUS missions as a JSON resource."""
+    import json
+    return json.dumps(list_missions(100), indent=2)
+
+
+@mcp.resource("nexus://missions/{mission_id}")
+def mission_resource(mission_id: str) -> str:
+    """Read one mission as a JSON resource."""
+    import json
+    mission = get_mission(mission_id)
+    if not mission:
+        raise ValueError("Mission not found")
+    return json.dumps(mission, indent=2)
+
+
+@mcp.resource("nexus://missions/{mission_id}/findings")
+def findings_resource(mission_id: str) -> str:
+    """Read findings attached to a mission as a JSON resource."""
+    import json
+    if not get_mission(mission_id):
+        raise ValueError("Mission not found")
+    return json.dumps(list_findings(mission_id, 200), indent=2)
+
+
+@mcp.prompt()
+def research_mission_planning(objective: str, scope: str = "Public and explicitly authorized sources only.") -> str:
+    """Create a structured, evidence-first research planning prompt."""
+    return (
+        "Develop a research plan for this mission. Decompose it into answerable questions, "
+        "identify primary sources and alternative explanations, define evidence requirements, "
+        "and specify measurable completion criteria. Clearly label assumptions and unknowns.\\n\\n"
+        f"OBJECTIVE: {objective}\\nSCOPE: {scope}"
+    )
+
+
+@mcp.prompt()
+def evidence_critical_review(claim: str, evidence: str) -> str:
+    """Create a skeptical review prompt for a claim and its supporting evidence."""
+    return (
+        "Critically assess the claim against the supplied evidence. Identify unsupported leaps, "
+        "missing context, source limitations, possible confounders, contradictory evidence and "
+        "what would falsify the claim. Do not assume the claim is true.\\n\\n"
+        f"CLAIM: {claim}\\nEVIDENCE: {evidence}"
+    )
+
 if __name__ == "__main__":
     api_token = os.getenv("NEXUS_API_TOKEN", "").strip()
     if api_token and len(api_token) < 32:
