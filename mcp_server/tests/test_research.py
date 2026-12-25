@@ -1,6 +1,8 @@
 import unittest
+from unittest.mock import patch
 
-from research import execute_mission
+from mcp_gateway import CapabilityUnavailable
+from research import MCPToolSearchProvider, execute_mission
 
 
 class FakeSearchProvider:
@@ -77,6 +79,13 @@ class ResearchExecutionTests(unittest.TestCase):
         self.assertEqual(result["executed"], 1)
         self.assertEqual(statuses, {"first": "BLOCKED"})
         self.assertEqual(result["remaining_pending"], 1)
+
+    def test_missing_mcp_search_capability_is_reported_as_resumable_gap(self):
+        with patch("research.discover_capabilities", return_value={
+            "discovered_tools": [], "errors": [], "configured_servers": 0
+        }):
+            with self.assertRaises(CapabilityUnavailable):
+                MCPToolSearchProvider()
 
     def test_execution_limits_are_enforced(self):
         with self.assertRaises(ValueError):
