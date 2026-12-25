@@ -23,7 +23,7 @@ This roadmap is intentionally incremental. Each phase should deliver a working c
 
 - [ ] FastAPI mission creation and status endpoints.\n- [x] MCP mission and task persistence tools (initial SQLite implementation).
 - [ ] Mission and task persistence in PostgreSQL (SQLite is the current development baseline).
-- [ ] Planner that decomposes a mission into a small question tree.
+- [x] Initial provider-independent planner that decomposes objectives into research and counter-evidence tasks.
 - [ ] Search/retrieval adapters for approved public sources.
 - [ ] One or two bounded research workers.
 - [ ] Structured claim and source records.
@@ -40,7 +40,7 @@ This roadmap is intentionally incremental. Each phase should deliver a working c
 
 - [ ] Durable workflow orchestration and checkpoints.
 - [ ] Pause, resume, cancel and retry controls.
-- [ ] Task dependency management.
+- [x] Task dependency management with same-mission validation and cycle prevention (SQLite baseline).
 - [ ] Budget ledger for model calls, tools, runtime and compute.
 - [ ] Mission event history and audit trail.
 - [ ] Scheduled continuation with explicit user-configured policy.
@@ -53,7 +53,7 @@ This roadmap is intentionally incremental. Each phase should deliver a working c
 **Goal:** coordinate specialist roles without mistaking agent agreement for proof.
 
 - [ ] Role-specific workers for literature, history, data and technical research.
-- [ ] Model/provider adapters and routing policy.
+- [ ] LLM planner provider adapter and model routing policy.
 - [ ] Independent critic and source verifier.
 - [ ] Parallel execution with concurrency limits.
 - [ ] Deduplication and source-independence checks.
