@@ -311,25 +311,38 @@ def normalize_page_content(payload: Any) -> dict:
     return {"title": "", "final_url": "", "content": str(payload)[:40000] if payload is not None else ""}
 
 
+class MCPToolPageInspector:
+    """Reusable page inspector that discovers its remote capability once per batch."""
+
+    def __init__(self):
+        report = discover_capabilities()
+        self.tool = choose_inspection_tool(report["discovered_tools"])
+        if not self.tool:
+            errors = report.get("errors") or []
+            detail = f"; connection errors: {errors}" if errors else ""
+            raise CapabilityUnavailable(
+                "No configured read-only MCP page-inspection capability is available. "
+                "Configure a tool with a URL input in NEXUS_MCP_SERVERS.read_only_tools."
+                + detail
+            )
+        self.name = f"mcp:{self.tool['server']}.{self.tool['name']}"
+
+    def inspect(self, url: str) -> dict:
+        arguments = build_inspection_arguments(self.tool, url)
+        payload = invoke_read_only_tool(self.tool["server"], self.tool["name"], arguments)
+        page = normalize_page_content(payload)
+        if not page["content"].strip():
+            raise RuntimeError("The configured MCP inspection tool returned no readable page content")
+        return {
+            "provider": self.name,
+            "inspection_status": "INSPECTED",
+            "title": page["title"],
+            "final_url": page["final_url"] or url,
+            "content": page["content"],
+            "verification_note": "Page content was retrieved; factual claims have not been independently verified.",
+        }
+
+
 def inspect_source_url(url: str) -> dict:
-    """Fetch a source through a configured, explicitly read-only MCP capability."""
-    report = discover_capabilities()
-    tool = choose_inspection_tool(report["discovered_tools"])
-    if not tool:
-        raise CapabilityUnavailable(
-            "No configured read-only MCP page-inspection capability is available. "
-            "Configure a tool with a URL input in NEXUS_MCP_SERVERS.read_only_tools."
-        )
-    arguments = build_inspection_arguments(tool, url)
-    payload = invoke_read_only_tool(tool["server"], tool["name"], arguments)
-    page = normalize_page_content(payload)
-    if not page["content"].strip():
-        raise RuntimeError("The configured MCP inspection tool returned no readable page content")
-    return {
-        "provider": f"mcp:{tool['server']}.{tool['name']}",
-        "inspection_status": "INSPECTED",
-        "title": page["title"],
-        "final_url": page["final_url"] or url,
-        "content": page["content"],
-        "verification_note": "Page content was retrieved; factual claims have not been independently verified.",
-    }
+    """Fetch one source through a configured, explicitly read-only MCP capability."""
+    return MCPToolPageInspector().inspect(url)
