@@ -2,7 +2,7 @@
 
 ## Status
 
-This document defines the target behavior. The current implementation provides durable missions and tasks, dependency-aware bounded execution, MCP capability discovery/invocation, task-linked findings and a deterministic next-work recommendation. Silent background continuation, durable checkpoints, scheduling and notification policy remain future work.
+This document defines the target behavior. The current implementation provides durable missions and tasks, dependency-aware bounded execution, MCP capability discovery/invocation, task-linked unverified findings, bounded source-page inspection with persisted provenance, and deterministic next-work recommendations. Automatic claim verification, background continuation, durable workflow checkpoints, scheduling and notification policy remain future work. Silent background continuation, durable checkpoints, scheduling and notification policy remain future work.
 
 ## Product principle
 
