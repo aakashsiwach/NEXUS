@@ -16,6 +16,7 @@ from storage import (
     set_task_dependencies, list_task_dependencies,
 )
 from planning import build_plan
+from research import execute_mission
 
 mcp = FastMCP(
     "NEXUS Research MCP",
@@ -68,7 +69,7 @@ def nexus_status() -> dict:
         "capabilities": [
             "mission.create", "mission.list", "mission.get", "mission.status",
             "task.create", "task.list", "task.status", "mission.plan",
-            "finding.create", "finding.list", "finding.search",
+            "finding.create", "finding.list", "finding.search", "research.execute",
         ],
         "persistence": "SQLite; configure NEXUS_DB_PATH to a persistent mounted volume",
         "authentication": "Bearer token required for MCP endpoint",
@@ -199,6 +200,7 @@ def nexus_add_finding(
     content: str,
     source_url: str = "",
     evidence_type: str = "unverified",
+    task_id: str = "",
 ) -> dict:
     """Persist a research finding and optional source URL under a mission."""
     if not title.strip() or not content.strip():
@@ -213,10 +215,50 @@ def nexus_add_finding(
         parsed = urlparse(normalized_url)
         if parsed.scheme not in {"http", "https"} or not parsed.netloc:
             raise ValueError("source_url must be an absolute http(s) URL")
-    finding = add_finding(mission_id, title.strip(), content.strip(), normalized_url, evidence_type)
+    finding = add_finding(
+        mission_id, title.strip(), content.strip(), normalized_url, evidence_type,
+        task_id.strip() or None,
+    )
     if not finding:
         raise ValueError("Mission not found")
     return finding
+
+
+@mcp.tool()
+def nexus_execute_mission(
+    mission_id: str, max_tasks: int = 5, results_per_task: int = 5
+) -> dict:
+    """Execute dependency-ready research tasks using the configured Tavily search API."""
+    mission = get_mission(mission_id)
+    if not mission:
+        raise ValueError("Mission not found")
+    if not 1 <= max_tasks <= 20 or not 1 <= results_per_task <= 10:
+        raise ValueError("max_tasks must be 1-20 and results_per_task must be 1-10")
+    tasks = list_tasks(mission_id, 200)
+    for task in tasks:
+        task["depends_on"] = list_task_dependencies(task["id"])
+    set_status(mission_id, "RESEARCHING", "Research execution started")
+    try:
+        result = execute_mission(
+            mission_id,
+            tasks,
+            max_tasks=max_tasks,
+            results_per_task=results_per_task,
+            set_status=set_task_status,
+            save_finding=lambda mid, tid, title, content, url, evidence_type: add_finding(
+                mid, title, content, url, evidence_type, task_id=tid
+            ),
+        )
+        remaining = result["remaining_pending"]
+        blocked = any(item["status"] == "BLOCKED" for item in result["outcomes"])
+        if remaining == 0 and not blocked:
+            set_status(mission_id, "COMPLETED", "All currently planned tasks completed")
+        elif blocked:
+            set_status(mission_id, "PAUSED", "One or more research tasks are blocked")
+        return result
+    except Exception as exc:
+        set_status(mission_id, "FAILED", str(exc)[:500])
+        raise
 
 
 @mcp.tool()
