@@ -82,6 +82,7 @@ def nexus_status() -> dict:
             "task.create", "task.list", "task.status", "mission.plan",
             "finding.create", "finding.list", "finding.search", "research.execute",
             "capability.discover", "capability.invoke_read_only", "mission.next_work",
+            "source.inspect", "source_inspection.list",
         ],
         "persistence": "SQLite; configure NEXUS_DB_PATH to a persistent mounted volume",
         "authentication": "Bearer token required for MCP endpoint",
@@ -321,6 +322,71 @@ def nexus_list_source_inspections(mission_id: str, limit: int = 25) -> list[dict
 
 
 @mcp.tool()
+def nexus_inspect_mission_sources(mission_id: str, max_sources: int = 5) -> dict:
+    """Inspect a bounded batch of uninspected source URLs saved in a mission."""
+    if not get_mission(mission_id):
+        raise ValueError("Mission not found")
+    if not 1 <= max_sources <= 20:
+        raise ValueError("max_sources must be between 1 and 20")
+    findings = list_findings(mission_id, 200)
+    inspected_ids = {
+        record["finding_id"] for record in list_source_inspections(mission_id, 200)
+        if record["inspection_status"] == "INSPECTED"
+    }
+    candidates = [
+        finding for finding in findings
+        if finding.get("source_url") and finding["id"] not in inspected_ids
+    ][:max_sources]
+    outcomes = []
+    for finding in candidates:
+        source_url = finding["source_url"]
+        try:
+            page = inspect_source_url(source_url)
+            record = add_source_inspection(
+                mission_id, finding["id"], source_url, page["final_url"],
+                page["provider"], page["title"], page["content"],
+                page["inspection_status"], page["verification_note"],
+            )
+            outcomes.append({
+                "finding_id": finding["id"],
+                "inspection_id": record["id"],
+                "status": "INSPECTED",
+                "provider": page["provider"],
+                "content_characters": len(page["content"]),
+                "factual_verification": "NOT_PERFORMED",
+            })
+        except CapabilityUnavailable as exc:
+            return {
+                "mission_id": mission_id,
+                "inspected": len(outcomes),
+                "outcomes": outcomes,
+                "capability_gap": str(exc),
+            }
+        except Exception as exc:
+            record = add_source_inspection(
+                mission_id, finding["id"], source_url, source_url,
+                "mcp:inspection-failed", "", "", "FAILED", str(exc)[:1000],
+            )
+            outcomes.append({
+                "finding_id": finding["id"],
+                "inspection_id": record["id"] if record else None,
+                "status": "FAILED",
+                "error": str(exc)[:500],
+            })
+    return {
+        "mission_id": mission_id,
+        "inspected": sum(1 for item in outcomes if item["status"] == "INSPECTED"),
+        "failed": sum(1 for item in outcomes if item["status"] == "FAILED"),
+        "outcomes": outcomes,
+        "remaining_uninspected": max(0, sum(
+            1 for finding in findings
+            if finding.get("source_url") and finding["id"] not in inspected_ids
+        ) - len(outcomes)),
+        "factual_verification": "NOT_PERFORMED",
+    }
+
+
+@mcp.tool()
 def nexus_execute_mission(
     mission_id: str, max_tasks: int = 5, results_per_task: int = 5
 ) -> dict:
@@ -442,7 +508,7 @@ def autonomous_research_loop(mission_id: str, max_cycles: int = 10) -> str:
         "call nexus_plan_mission. Then repeat up to the configured cycle limit: call "
         "nexus_get_next_work; if it recommends EXECUTE_READY_TASKS, execute bounded work with "
         "nexus_execute_mission; inspect persisted findings with nexus_list_findings; call " 
-        "nexus_inspect_finding for findings with source URLs and read their full page content " 
+        "nexus_inspect_mission_sources for findings with source URLs, then read full page content " 
         "with nexus_list_source_inspections; add useful "
         "follow-up tasks with nexus_create_task when evidence reveals unanswered questions; then "
         "call nexus_get_next_work again. Persist concise findings, source URLs, uncertainty and "
