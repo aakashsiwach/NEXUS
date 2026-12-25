@@ -1,0 +1,82 @@
+# NEXUS Research MCP Server
+
+A first working MCP service for NEXUS. It exposes mission and research-finding tools over **MCP Streamable HTTP**.
+
+> This service is a persistence and tool-integration layer. It does not itself run an autonomous LLM research worker. Connect an AI host/model that supports MCP, then add a separately configured model gateway and worker runtime.
+
+## Tools
+
+| Tool | Purpose |
+|---|---|
+| `nexus_status` | Report service and capability status |
+| `nexus_create_mission` | Create a research mission |
+| `nexus_list_missions` | List recent missions |
+| `nexus_get_mission` | Read mission details |
+| `nexus_set_mission_status` | Update mission lifecycle status |
+| `nexus_add_finding` | Persist a finding with optional source URL |
+| `nexus_list_findings` | List findings for a mission |
+| `nexus_search_findings` | Search persisted findings |
+
+## Local development
+
+Python 3.11+ is recommended.
+
+```bash
+cd mcp_server
+python -m venv .venv
+source .venv/bin/activate  # Windows: .venv\\Scripts\\activate
+pip install -r requirements.txt
+cp .env.example .env
+python server.py
+```
+
+The Streamable HTTP MCP endpoint is `http://localhost:8000/mcp`. Health check: `http://localhost:8000/healthz`.
+
+## MCP client configuration
+
+Example for an MCP client that supports remote Streamable HTTP servers:
+
+```json
+{
+  "mcpServers": {
+    "nexus": {
+      "url": "https://YOUR-DEPLOYMENT/mcp"
+    }
+  }
+}
+```
+
+Use the deployed HTTPS URL. If the host requires authentication, configure it at the hosting/proxy layer and use the host's supported authorization mechanism. Do not put API keys in this repository.
+
+## Persistence
+
+SQLite is used for the initial implementation. Set `NEXUS_DB_PATH` to a file on a persistent mounted disk in production. A container's ordinary filesystem may be ephemeral; without a persistent volume or external database, data can be lost during redeploys or restarts.
+
+## Deploy on Render
+
+Create a Python Web Service from this repository:
+
+- Branch: `main`
+- Root Directory: `mcp_server`
+- Build Command: `pip install -r requirements.txt`
+- Start Command: `python server.py`
+- Health Check Path: `/healthz`
+- Region: Singapore (or nearest available region)
+- Environment: `NEXUS_DB_PATH=/var/data/nexus.db`
+
+Attach a persistent disk mounted at `/var/data` before relying on mission persistence. The Render MCP create-service integration may not expose disk configuration; if unavailable, add the disk in the Render Dashboard. Do not store secrets in Git.
+
+## Security notes
+
+- Expose only the intended MCP endpoint.
+- Put authentication in front of the endpoint before using it with untrusted clients.
+- Use HTTPS in production.
+- Treat stored research text and source content as untrusted data.
+- Apply network, request-size, rate and resource limits at the hosting layer.
+- This first version has no user/tenant authentication or authorization layer; do not expose it publicly for sensitive data until that is implemented.
+
+## Current implementation boundary
+
+Implemented: Streamable HTTP MCP server, health endpoint, SQLite schema, mission lifecycle, findings persistence/search and input validation.
+
+Not yet implemented: autonomous LLM worker, external search integrations, multi-model routing, background queue, tenant authentication, Postgres backend, durable workflow engine and cloud GPU scheduling.
