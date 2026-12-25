@@ -2,7 +2,7 @@
 
 The NEXUS MCP service exposes durable research workspace tools and an outbound MCP capability gateway over **MCP Streamable HTTP**.
 
-> NEXUS can discover and invoke explicitly allowlisted read-only tools on configured remote MCP servers. Search is provider-independent and uses configured MCP capabilities. Search excerpts remain unverified until source inspection and claim verification are implemented.
+> NEXUS can discover and invoke explicitly allowlisted read-only tools on configured remote MCP servers. Search is provider-independent and uses configured MCP capabilities. Search excerpts remain unverified. NEXUS can retrieve full source pages through configured read-only MCP tools, but retrieval alone does not verify factual claims.
 
 ## Tools
 
@@ -31,7 +31,7 @@ Resources: `nexus://missions`, `nexus://missions/{mission_id}`, `nexus://mission
 
 Prompts: `autonomous_research_loop`, `research_mission_planning` and `evidence_critical_review`. The autonomous loop prompt instructs a connected AI client to use NEXUS for next-work selection, bounded execution, findings persistence and continuation without routine human check-ins.
 
-The initial `rule_based` planner is deterministic and makes no model calls. Its provider contract (`PlanningProvider`) allows a future model-backed planner to be injected. Generated task dependencies are persisted and checked for same-mission references and cycles. The outbound MCP gateway discovers tools from servers configured in `NEXUS_MCP_SERVERS`; only tools listed in each server's `read_only_tools` allowlist can run autonomously. The research worker selects a discovered search-capable tool, executes dependency-ready tasks, stores source URLs and excerpts against their originating task, and labels these excerpts `unverified` until a separate source-inspection step validates them.
+The initial `rule_based` planner is deterministic and makes no model calls. Its provider contract (`PlanningProvider`) allows a future model-backed planner to be injected. Generated task dependencies are persisted and checked for same-mission references and cycles. The outbound MCP gateway discovers tools from servers configured in `NEXUS_MCP_SERVERS`; only tools listed in each server's `read_only_tools` allowlist can run autonomously. The research worker selects a discovered search-capable tool, executes dependency-ready tasks, and stores source URLs and excerpts against their originating task as `unverified`. The source-inspection tools can retrieve full page content through an explicitly allowlisted MCP page-fetch capability and persist it separately; page retrieval is not factual claim verification.
 
 ## Configure remote MCP capabilities
 
@@ -43,13 +43,13 @@ Set `NEXUS_MCP_SERVERS` to a JSON array in the runtime environment. Each entry h
     "name": "research-tools",
     "url": "https://YOUR-MCP-HOST/mcp",
     "header_env": { "Authorization": "RESEARCH_MCP_AUTH" },
-    "allowed_tools": ["search_web"],
-    "read_only_tools": ["search_web"]
+    "allowed_tools": ["search_web", "fetch_page"],
+    "read_only_tools": ["search_web", "fetch_page"]
   }
 ]
 ```
 
-Set `RESEARCH_MCP_AUTH` as a deployment secret (for example, `Bearer <token>`). Replace `search_web` with the actual tool name advertised by that MCP server. Call `nexus_discover_capabilities` to inspect available tool names and schemas. The worker never invokes tools that are not explicitly listed in `read_only_tools`.
+Set `RESEARCH_MCP_AUTH` as a deployment secret (for example, `Bearer <token>`). Replace `search_web` and `fetch_page` with actual tool names advertised by that MCP server. The search tool should accept a query-like input; the page-fetch tool should accept a URL-like input. Call `nexus_discover_capabilities` to inspect available tool names and schemas. The worker never invokes tools that are not explicitly listed in `read_only_tools`.
 
 ## Local development
 
@@ -112,6 +112,6 @@ Attach a persistent disk mounted at `/var/data` before relying on mission persis
 
 ## Current implementation boundary
 
-Implemented: Streamable HTTP MCP server, health endpoint, optional bearer-token gate (MCP calls remain disabled until configured), SQLite schema, mission lifecycle, ordered research-task persistence/status tracking, validated task dependencies, a provider-independent rule-based mission planner, outbound MCP capability discovery and read-only invocation, deterministic next-work selection, bounded dependency-aware research execution through configured read-only MCP tools, task-linked unverified source findings, findings persistence/search, four read resources, three reusable prompts (including the autonomous research loop) and input validation.
+Implemented: Streamable HTTP MCP server, health endpoint, optional bearer-token gate (MCP calls remain disabled until configured), SQLite schema, mission lifecycle, ordered research-task persistence/status tracking, validated task dependencies, a provider-independent rule-based mission planner, outbound MCP capability discovery and read-only invocation, deterministic next-work selection, bounded dependency-aware research execution through configured read-only MCP tools, task-linked unverified source findings, persisted page inspections through configured read-only MCP tools, findings persistence/search, four read resources, three reusable prompts (including the autonomous research loop) and input validation.
 
-Not yet implemented: model-driven planning and synthesis, inspected-page source verification, independent contradiction-review worker, multi-model routing, background queue, tenant/role authorization, Postgres backend, durable workflow engine and cloud compute scheduling. SQLite persistence on Render also requires a persistent disk; the free service currently has ephemeral storage.
+Not yet implemented: model-driven planning and synthesis, factual claim verification against inspected pages, independent contradiction-review worker, multi-model routing, background queue, tenant/role authorization, Postgres backend, durable workflow engine and cloud compute scheduling. SQLite persistence on Render also requires a persistent disk; the free service currently has ephemeral storage.
