@@ -97,6 +97,7 @@ class StorageTests(unittest.TestCase):
         listed = storage.list_source_inspections(mission["id"])
         self.assertEqual(listed[0]["id"], inspection["id"])
         self.assertEqual(listed[0]["content"], "Full page text")
+        self.assertEqual(storage.list_inspected_finding_ids(mission["id"]), {finding["id"]})
 
     def test_source_inspection_rejects_cross_mission_finding(self):
         mission_a = storage.create_mission("A", "A", "Local", 3, 1.0)
