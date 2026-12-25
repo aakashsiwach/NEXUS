@@ -122,6 +122,21 @@ class MCPGatewayTests(unittest.TestCase):
         self.assertEqual(page["content"], "Full page body")
         invoke.assert_called_once_with("research", "fetch_page", {"url": "https://example.org/page"})
 
+    def test_page_inspector_rejects_non_public_redirect_destination(self):
+        tool = {
+            "server": "research", "name": "fetch_page",
+            "autonomous_read_only": True,
+            "input_schema": {"properties": {"url": {"type": "string"}}},
+        }
+        with patch("mcp_gateway.discover_capabilities", return_value={
+            "discovered_tools": [tool], "errors": [], "configured_servers": 1
+        }), patch("mcp_gateway.invoke_read_only_tool", return_value={
+            "title": "Redirected", "url": "http://127.0.0.1/admin", "content": "Sensitive"
+        }):
+            inspector = MCPToolPageInspector()
+            with self.assertRaises(ValueError):
+                inspector.inspect("https://example.org/page")
+
     def test_rejects_non_http_result_urls(self):
         results = normalize_search_results([{
             "title": "Bad", "url": "file:///etc/passwd", "content": "no"
