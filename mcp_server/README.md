@@ -2,7 +2,7 @@
 
 The NEXUS MCP service exposes durable research workspace tools and an outbound MCP capability gateway over **MCP Streamable HTTP**.
 
-> NEXUS can discover and invoke explicitly allowlisted read-only tools on configured remote MCP servers. It does not depend on Tavily or any single search vendor. Search excerpts remain unverified until source inspection and claim verification are implemented.
+> NEXUS can discover and invoke explicitly allowlisted read-only tools on configured remote MCP servers. Search is provider-independent and uses configured MCP capabilities. Search excerpts remain unverified until source inspection and claim verification are implemented.
 
 ## Tools
 
@@ -17,6 +17,7 @@ The NEXUS MCP service exposes durable research workspace tools and an outbound M
 | `nexus_set_mission_status` | Update mission lifecycle status |
 | `nexus_create_task` | Add an ordered research task to a mission |
 | `nexus_list_tasks` | List tasks in mission order |
+| `nexus_get_next_work` | Recommend the next dependency-ready tasks or identify blockers |
 | `nexus_set_task_status` | Track task progress and blockers |
 | `nexus_plan_mission` | Generate a bounded plan and persist ordered tasks with dependencies |
 | `nexus_execute_mission` | Execute dependency-ready tasks through a configured read-only MCP search tool and save unverified findings |
@@ -111,6 +112,6 @@ Attach a persistent disk mounted at `/var/data` before relying on mission persis
 
 ## Current implementation boundary
 
-Implemented: Streamable HTTP MCP server, health endpoint, optional bearer-token gate (MCP calls remain disabled until configured), SQLite schema, mission lifecycle, ordered research-task persistence/status tracking, validated task dependencies, a provider-independent rule-based mission planner, bounded dependency-aware research execution through configured read-only MCP tools, task-linked unverified source findings, findings persistence/search, four read resources, two reusable prompts and input validation.
+Implemented: Streamable HTTP MCP server, health endpoint, optional bearer-token gate (MCP calls remain disabled until configured), SQLite schema, mission lifecycle, ordered research-task persistence/status tracking, validated task dependencies, a provider-independent rule-based mission planner, outbound MCP capability discovery and read-only invocation, deterministic next-work selection, bounded dependency-aware research execution through configured read-only MCP tools, task-linked unverified source findings, findings persistence/search, four read resources, two reusable prompts and input validation.
 
 Not yet implemented: model-driven planning and synthesis, inspected-page source verification, independent contradiction-review worker, multi-model routing, background queue, tenant/role authorization, Postgres backend, durable workflow engine and cloud compute scheduling. SQLite persistence on Render also requires a persistent disk; the free service currently has ephemeral storage.
