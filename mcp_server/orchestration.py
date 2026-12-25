@@ -7,11 +7,14 @@ def summarize_next_work(tasks: list[dict], limit: int = 5) -> dict:
     if not 1 <= limit <= 50:
         raise ValueError("limit must be between 1 and 50")
     by_id = {task["id"]: task for task in tasks}
-    ready, blocked, waiting = [], [], []
+    ready, blocked, waiting, in_progress = [], [], [], []
     for task in tasks:
         status = task.get("status", "PENDING")
         if status == "BLOCKED":
             blocked.append(task)
+            continue
+        if status == "IN_PROGRESS":
+            in_progress.append(task)
             continue
         if status != "PENDING":
             continue
@@ -35,6 +38,8 @@ def summarize_next_work(tasks: list[dict], limit: int = 5) -> dict:
         action = "EXECUTE_READY_TASKS"
     elif blocked:
         action = "RESOLVE_BLOCKERS"
+    elif in_progress:
+        action = "WAIT_FOR_ACTIVE_WORK"
     elif not waiting:
         action = "MISSION_COMPLETE"
     else:
@@ -43,11 +48,13 @@ def summarize_next_work(tasks: list[dict], limit: int = 5) -> dict:
         "recommended_action": action,
         "ready_tasks": ready[:limit],
         "blocked_tasks": [{"task_id": task["id"], "title": task["title"]} for task in blocked],
+        "in_progress_tasks": [{"task_id": task["id"], "title": task["title"]} for task in in_progress],
         "waiting_tasks": waiting[:limit],
         "counts": {
             "total": len(tasks),
             "ready": len(ready),
             "blocked": len(blocked),
+            "in_progress": len(in_progress),
             "waiting": len(waiting),
             "completed": sum(1 for task in tasks if task.get("status") == "COMPLETED"),
         },
