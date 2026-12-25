@@ -59,7 +59,7 @@ NEXUS is not sentient, omniscient or an unlimited-compute system. It cannot guar
 - **Reporting layer:** produces a readable synthesis with citations, confidence, limitations and next questions.
 - **Observability and governance:** records traces, costs, model versions, tool use, approvals and failures.
 
-See [Vision](docs/VISION.md), [Architecture](docs/ARCHITECTURE.md), [Research Methodology](docs/RESEARCH_METHODOLOGY.md), [Silent-First Autonomy](docs/SILENT_FIRST_AUTONOMY.md) and [Roadmap](docs/ROADMAP.md).
+See [Vision](docs/VISION.md), [Architecture](docs/ARCHITECTURE.md), [Research Methodology](docs/RESEARCH_METHODOLOGY.md), [Silent-First Autonomy](docs/SILENT_FIRST_AUTONOMY.md), [Capability Bridge](docs/CAPABILITY_BRIDGE.md) and [Roadmap](docs/ROADMAP.md).
 
 ## Proposed technology direction
 
