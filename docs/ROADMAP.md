@@ -25,8 +25,8 @@ This roadmap is intentionally incremental. Each phase should deliver a working c
 - [x] MCP mission and task persistence tools (initial SQLite implementation).
 - [ ] Mission and task persistence in PostgreSQL (SQLite is the current development baseline).
 - [x] Initial provider-independent planner that decomposes objectives into research and counter-evidence tasks.
-- [x] Initial Tavily search adapter for public web search (search-result snippets remain unverified).
-- [x] Bounded dependency-aware research worker with task-linked source records.
+- [x] Outbound MCP client gateway with server allowlists, tool discovery and read-only invocation.
+- [x] Bounded dependency-aware research worker using configured MCP search tools; excerpts remain unverified.
 - [ ] Structured claim and source records.
 - [ ] Citation/source verification pass.
 - [ ] Skeptical review pass that searches for counter-evidence.
