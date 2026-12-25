@@ -124,3 +124,27 @@ Perform one change at a time and record the result.
 ## Last confirmed state
 
 The latest disconnect test confirmed that `VID_22D9&PID_2046` disappears when the OPPO is disconnected; only `VID_05C8&PID_03D2` remains. The next useful step is to inspect the OPPO-associated entry's Device Manager category, status and driver details without changing the driver.
+
+
+## Latest Device Manager driver check
+
+The user inspected the OPPO-associated USB device while the phone was connected and reported:
+
+- Driver Provider: Microsoft
+- Driver Date: 6/21/2006
+- Driver Version: 10.0.19041.6456
+- Device type/category: Universal Serial Bus controllers
+- Manufacturer: Standard USB Host Controller
+- Location: Port_#0002.Hub_#0001
+- General tab status: "This device is working properly."
+
+Interpretation:
+- Windows reports the inspected USB device/driver is functioning at the USB layer.
+- The 2006 date is typical of some built-in Microsoft USB drivers and is not, by itself, evidence of a faulty or obsolete driver.
+- This status does not confirm that Android MTP/file-transfer is exposed or that ADB is authorized.
+- Continue with read-only enumeration checks; do not uninstall or force-update this driver based only on its date.
+
+Next diagnostic:
+- With the OPPO connected, inspect Device Manager for any newly appearing entry under Portable Devices, Other devices, or any MTP/Android-related category.
+- If an unknown/MTP-related entry appears, capture its exact displayed name, Device status/error code, and Hardware Ids.
+- If no such entry appears, report that explicitly. Do not make driver changes yet.
