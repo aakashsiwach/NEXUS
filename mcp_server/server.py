@@ -439,6 +439,13 @@ def nexus_execute_mission(
     if not 1 <= max_tasks <= 20 or not 1 <= results_per_task <= 10:
         raise ValueError("max_tasks must be 1-20 and results_per_task must be 1-10")
     tasks = list_tasks(mission_id, 200)
+    if not tasks:
+        return {
+            "mission_id": mission_id, "provider": "not_started", "executed": 0,
+            "outcomes": [], "remaining_pending": 0,
+            "status": mission["status"],
+            "next_action": "PLAN_MISSION",
+        }
     for task in tasks:
         task["depends_on"] = list_task_dependencies(task["id"])
     set_status(mission_id, "RESEARCHING", "Research execution started")
