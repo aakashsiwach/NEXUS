@@ -4,6 +4,10 @@ from __future__ import annotations
 import os
 import secrets
 
+from dotenv import load_dotenv
+
+load_dotenv()
+
 import uvicorn
 from mcp.server.fastmcp import FastMCP
 from starlette.middleware.base import BaseHTTPMiddleware
