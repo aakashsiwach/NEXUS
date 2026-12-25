@@ -17,7 +17,7 @@ from storage import (
 )
 from planning import build_plan
 from research import execute_mission
-from mcp_gateway import discover_capabilities, invoke_read_only_tool
+from mcp_gateway import CapabilityUnavailable, discover_capabilities, invoke_read_only_tool
 from orchestration import summarize_next_work
 
 mcp = FastMCP(
@@ -284,9 +284,20 @@ def nexus_execute_mission(
         )
         if remaining == 0 and not blocked:
             set_status(mission_id, "COMPLETED", "All currently planned tasks completed")
-        elif blocked:
-            set_status(mission_id, "PAUSED", "One or more research tasks are blocked")
+        elif blocked or (remaining > 0 and not result["outcomes"]):
+            set_status(mission_id, "PAUSED", "Research is waiting on a blocker or dependency")
         return result
+    except CapabilityUnavailable as exc:
+        set_status(mission_id, "PAUSED", str(exc)[:500])
+        return {
+            "mission_id": mission_id,
+            "provider": "unavailable",
+            "executed": 0,
+            "outcomes": [],
+            "remaining_pending": sum(1 for task in tasks if task["status"] == "PENDING"),
+            "status": "PAUSED",
+            "capability_gap": str(exc),
+        }
     except Exception as exc:
         set_status(mission_id, "FAILED", str(exc)[:500])
         raise
