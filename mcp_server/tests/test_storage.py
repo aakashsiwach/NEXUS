@@ -41,6 +41,26 @@ class StorageTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             storage.set_task_status("missing", "RUNNING")
 
+    def test_task_dependencies_are_persisted(self):
+        mission = storage.create_mission("Test", "Plan dependencies", "Local", 3, 1.0)
+        first = storage.create_task(mission["id"], "First")
+        second = storage.create_task(mission["id"], "Second")
+        saved = storage.set_task_dependencies(second["id"], [first["id"]])
+        self.assertEqual(saved, [first["id"]])
+        self.assertEqual(storage.list_task_dependencies(second["id"]), [first["id"]])
+
+    def test_task_dependencies_reject_cross_mission_and_cycles(self):
+        mission_a = storage.create_mission("A", "A", "Local", 3, 1.0)
+        mission_b = storage.create_mission("B", "B", "Local", 3, 1.0)
+        task_a = storage.create_task(mission_a["id"], "Task A")
+        task_b = storage.create_task(mission_a["id"], "Task B")
+        foreign = storage.create_task(mission_b["id"], "Foreign")
+        storage.set_task_dependencies(task_a["id"], [task_b["id"]])
+        with self.assertRaises(ValueError):
+            storage.set_task_dependencies(task_b["id"], [task_a["id"]])
+        with self.assertRaises(ValueError):
+            storage.set_task_dependencies(task_b["id"], [foreign["id"]])
+
     def test_findings_can_be_added_and_searched(self):
         mission = storage.create_mission("Test", "Find evidence", "Test scope", 2, 1.0)
         finding = storage.add_finding(
