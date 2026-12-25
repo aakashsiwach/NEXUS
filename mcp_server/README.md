@@ -17,6 +17,12 @@ A first working MCP service for NEXUS. It exposes mission and research-finding t
 | `nexus_list_findings` | List findings for a mission |
 | `nexus_search_findings` | Search persisted findings |
 
+## MCP resources and prompts
+
+Resources: `nexus://missions`, `nexus://missions/{mission_id}`, and `nexus://missions/{mission_id}/findings`.
+
+Prompts: `research_mission_planning` and `evidence_critical_review`.
+
 ## Local development
 
 Python 3.11+ is recommended.
@@ -78,6 +84,6 @@ Attach a persistent disk mounted at `/var/data` before relying on mission persis
 
 ## Current implementation boundary
 
-Implemented: Streamable HTTP MCP server, health endpoint, bearer-token protection for the MCP endpoint, SQLite schema, mission lifecycle, findings persistence/search and input validation.
+Implemented: Streamable HTTP MCP server, health endpoint, optional bearer-token gate (MCP calls remain disabled until configured), SQLite schema, mission lifecycle, findings persistence/search, three read resources, two reusable prompts and input validation.
 
 Not yet implemented: autonomous LLM worker, external search integrations, multi-model routing, background queue, tenant/role authorization, Postgres backend, durable workflow engine and cloud GPU scheduling. SQLite persistence on Render also requires a persistent disk; the free service currently has ephemeral storage.
