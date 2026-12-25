@@ -333,11 +333,13 @@ class MCPToolPageInspector:
         page = normalize_page_content(payload)
         if not page["content"].strip():
             raise RuntimeError("The configured MCP inspection tool returned no readable page content")
+        final_url = page["final_url"] or url
+        build_inspection_arguments(self.tool, final_url)
         return {
             "provider": self.name,
             "inspection_status": "INSPECTED",
             "title": page["title"],
-            "final_url": page["final_url"] or url,
+            "final_url": final_url,
             "content": page["content"],
             "verification_note": "Page content was retrieved; factual claims have not been independently verified.",
         }
