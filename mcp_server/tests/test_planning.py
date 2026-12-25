@@ -12,6 +12,8 @@ class PlanningTests(unittest.TestCase):
         )
         self.assertEqual(plan["provider"], "rule_based")
         self.assertGreaterEqual(len(plan["tasks"]), 5)
+        research_tasks = [task for task in plan["tasks"] if task["title"].startswith("Research:")]
+        self.assertEqual(len(research_tasks), 2)
         for index, task in enumerate(plan["tasks"]):
             self.assertTrue(task["title"])
             self.assertTrue(all(0 <= dep < index for dep in task["depends_on"]))
