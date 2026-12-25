@@ -40,7 +40,7 @@ class MCPToolSearchProvider:
     def search(self, query: str, limit: int = 5) -> list[dict]:
         arguments = build_search_arguments(self.tool, query, limit)
         payload = invoke_read_only_tool(self.tool["server"], self.tool["name"], arguments)
-        return normalize_search_results(payload)
+        return normalize_search_results(payload)[:limit]
 
 
 def _query_for_task(title: str, description: str) -> str:
@@ -96,7 +96,9 @@ def execute_mission(
             results = selected.search(query, results_per_task)
             saved = []
             for result in results:
-                content = result.get("content", "")
+                content = str(result.get("content", "")).strip()
+                if not content:
+                    content = "Search capability returned a source record without an excerpt."
                 if result.get("published_date"):
                     content += f"\nPublished: {result['published_date']}"
                 if save_finding:
