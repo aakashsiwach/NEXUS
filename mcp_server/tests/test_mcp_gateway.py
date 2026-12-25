@@ -11,6 +11,7 @@ from mcp_gateway import (
     choose_inspection_tool,
     build_inspection_arguments,
     normalize_page_content,
+    MCPToolPageInspector,
 )
 
 
@@ -103,6 +104,23 @@ class MCPGatewayTests(unittest.TestCase):
         })
         self.assertEqual(page["title"], "Research page")
         self.assertIn("A full page body", page["content"])
+
+    def test_page_inspector_uses_discovered_read_only_tool(self):
+        tool = {
+            "server": "research", "name": "fetch_page",
+            "autonomous_read_only": True,
+            "input_schema": {"properties": {"url": {"type": "string"}}},
+        }
+        with patch("mcp_gateway.discover_capabilities", return_value={
+            "discovered_tools": [tool], "errors": [], "configured_servers": 1
+        }), patch("mcp_gateway.invoke_read_only_tool", return_value={
+            "title": "Page", "content": "Full page body"
+        }) as invoke:
+            inspector = MCPToolPageInspector()
+            page = inspector.inspect("https://example.org/page")
+        self.assertEqual(page["inspection_status"], "INSPECTED")
+        self.assertEqual(page["content"], "Full page body")
+        invoke.assert_called_once_with("research", "fetch_page", {"url": "https://example.org/page"})
 
     def test_rejects_non_http_result_urls(self):
         results = normalize_search_results([{
