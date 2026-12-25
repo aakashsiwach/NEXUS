@@ -18,6 +18,7 @@ from storage import (
 from planning import build_plan
 from research import execute_mission
 from mcp_gateway import discover_capabilities, invoke_read_only_tool
+from orchestration import summarize_next_work
 
 mcp = FastMCP(
     "NEXUS Research MCP",
@@ -71,7 +72,7 @@ def nexus_status() -> dict:
             "mission.create", "mission.list", "mission.get", "mission.status",
             "task.create", "task.list", "task.status", "mission.plan",
             "finding.create", "finding.list", "finding.search", "research.execute",
-            "capability.discover", "capability.invoke_read_only",
+            "capability.discover", "capability.invoke_read_only", "mission.next_work",
         ],
         "persistence": "SQLite; configure NEXUS_DB_PATH to a persistent mounted volume",
         "authentication": "Bearer token required for MCP endpoint",
@@ -163,6 +164,19 @@ def nexus_list_tasks(mission_id: str, limit: int = 100) -> list[dict]:
     for task in tasks:
         task["depends_on"] = list_task_dependencies(task["id"])
     return tasks
+
+
+@mcp.tool()
+def nexus_get_next_work(mission_id: str, limit: int = 5) -> dict:
+    """Ask NEXUS for the highest-priority dependency-ready work and current blockers."""
+    if not get_mission(mission_id):
+        raise ValueError("Mission not found")
+    if not 1 <= limit <= 50:
+        raise ValueError("limit must be between 1 and 50")
+    tasks = list_tasks(mission_id, 200)
+    for task in tasks:
+        task["depends_on"] = list_task_dependencies(task["id"])
+    return {"mission_id": mission_id, **summarize_next_work(tasks, limit)}
 
 
 @mcp.tool()
