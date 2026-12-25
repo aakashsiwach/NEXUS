@@ -34,6 +34,13 @@ class NextWorkTests(unittest.TestCase):
         ])
         self.assertEqual(result["recommended_action"], "MISSION_COMPLETE")
 
+    def test_reports_in_progress_work_instead_of_marking_mission_complete(self):
+        result = summarize_next_work([
+            {"id": "active", "title": "Active", "status": "IN_PROGRESS", "depends_on": []}
+        ])
+        self.assertEqual(result["recommended_action"], "WAIT_FOR_ACTIVE_WORK")
+        self.assertEqual(result["counts"]["in_progress"], 1)
+
     def test_recommends_planning_when_mission_has_no_tasks(self):
         self.assertEqual(summarize_next_work([])["recommended_action"], "PLAN_MISSION")
 
