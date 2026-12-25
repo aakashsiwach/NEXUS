@@ -70,7 +70,8 @@ def nexus_status() -> dict:
         "capabilities": [
             "mission.create", "mission.list", "mission.get", "mission.status",
             "task.create", "task.list", "task.status", "mission.plan",
-            "finding.create", "finding.list", "finding.search", "research.execute",\n            "capability.discover", "capability.invoke_read_only",
+            "finding.create", "finding.list", "finding.search", "research.execute",
+            "capability.discover", "capability.invoke_read_only",
         ],
         "persistence": "SQLite; configure NEXUS_DB_PATH to a persistent mounted volume",
         "authentication": "Bearer token required for MCP endpoint",
