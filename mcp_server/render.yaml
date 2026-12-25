@@ -18,4 +18,4 @@ services:
       - key: NEXUS_API_TOKEN
         sync: false
       - key: NEXUS_DB_PATH
-        value: /var/data/nexus.db
+        value: /tmp/nexus.db
