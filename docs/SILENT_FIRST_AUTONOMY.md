@@ -2,7 +2,7 @@
 
 ## Status
 
-This document defines a target behavior for NEXUS. It is a design requirement, not a claim that silent autonomous execution is already implemented.
+This document defines the target behavior. The current implementation provides durable missions and tasks, dependency-aware bounded execution, MCP capability discovery/invocation, task-linked findings and a deterministic next-work recommendation. Silent background continuation, durable checkpoints, scheduling and notification policy remain future work.
 
 ## Product principle
 
