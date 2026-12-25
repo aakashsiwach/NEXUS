@@ -70,6 +70,21 @@ def initialize() -> None:
             created_at TEXT NOT NULL
         );
         CREATE INDEX IF NOT EXISTS idx_findings_mission ON findings(mission_id, created_at);
+        CREATE TABLE IF NOT EXISTS source_inspections (
+            id TEXT PRIMARY KEY,
+            mission_id TEXT NOT NULL REFERENCES missions(id) ON DELETE CASCADE,
+            finding_id TEXT NOT NULL REFERENCES findings(id) ON DELETE CASCADE,
+            source_url TEXT NOT NULL,
+            final_url TEXT NOT NULL,
+            provider TEXT NOT NULL,
+            page_title TEXT NOT NULL,
+            content TEXT NOT NULL,
+            inspection_status TEXT NOT NULL,
+            verification_note TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_inspections_mission ON source_inspections(mission_id, created_at);
+        CREATE INDEX IF NOT EXISTS idx_inspections_finding ON source_inspections(finding_id, created_at);
         CREATE TABLE IF NOT EXISTS audit_events (
             id TEXT PRIMARY KEY,
             mission_id TEXT NOT NULL REFERENCES missions(id) ON DELETE CASCADE,
@@ -270,3 +285,60 @@ def list_task_dependencies(task_id: str) -> list[str]:
             (task_id,),
         ).fetchall()
     return [row["depends_on_task_id"] for row in rows]
+
+
+
+def get_finding(finding_id: str) -> dict[str, Any] | None:
+    """Return a finding and its mission context."""
+    with _connect() as db:
+        row = db.execute(
+            """SELECT f.*, m.title AS mission_title
+               FROM findings f JOIN missions m ON m.id=f.mission_id
+               WHERE f.id=?""",
+            (finding_id,),
+        ).fetchone()
+    return dict(row) if row else None
+
+
+def add_source_inspection(
+    mission_id: str, finding_id: str, source_url: str, final_url: str,
+    provider: str, page_title: str, content: str, inspection_status: str,
+    verification_note: str,
+) -> dict[str, Any] | None:
+    """Persist retrieved page content without upgrading its factual verification status."""
+    if inspection_status not in {"INSPECTED", "FAILED"}:
+        raise ValueError("inspection_status must be INSPECTED or FAILED")
+    inspection_id, now = str(uuid.uuid4()), _now()
+    with _connect() as db:
+        finding = db.execute(
+            "SELECT mission_id FROM findings WHERE id=?", (finding_id,)
+        ).fetchone()
+        if not finding or finding["mission_id"] != mission_id:
+            raise ValueError("Inspection finding must belong to the same mission")
+        db.execute(
+            """INSERT INTO source_inspections(
+                id, mission_id, finding_id, source_url, final_url, provider,
+                page_title, content, inspection_status, verification_note, created_at
+            ) VALUES(?,?,?,?,?,?,?,?,?,?,?)""",
+            (
+                inspection_id, mission_id, finding_id, source_url, final_url,
+                provider, page_title, content, inspection_status, verification_note, now,
+            ),
+        )
+        _event(
+            db, mission_id, "SOURCE_INSPECTED",
+            f"{finding_id} {inspection_status} via {provider}",
+        )
+        row = db.execute(
+            "SELECT * FROM source_inspections WHERE id=?", (inspection_id,)
+        ).fetchone()
+    return dict(row)
+
+
+def list_source_inspections(mission_id: str, limit: int = 50) -> list[dict[str, Any]]:
+    with _connect() as db:
+        rows = db.execute(
+            "SELECT * FROM source_inspections WHERE mission_id=? ORDER BY created_at DESC LIMIT ?",
+            (mission_id, limit),
+        ).fetchall()
+    return [dict(row) for row in rows]
