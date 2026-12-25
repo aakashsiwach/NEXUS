@@ -398,20 +398,32 @@ def nexus_inspect_mission_sources(mission_id: str, max_sources: int = 5) -> dict
                 "status": "FAILED",
                 "error": str(exc)[:500],
             })
+    remaining_uninspected = sum(
+        1 for finding in findings
+        if finding.get("source_url")
+        and finding["id"] not in (
+            inspected_ids | {
+                item["finding_id"] for item in outcomes if item["status"] == "INSPECTED"
+            }
+        )
+    )
+    inspected_count = sum(1 for item in outcomes if item["status"] == "INSPECTED")
+    failed_count = sum(1 for item in outcomes if item["status"] == "FAILED")
+    tasks = list_tasks(mission_id, 200)
+    mission = get_mission(mission_id)
+    if (
+        inspected_count > 0 and failed_count == 0 and remaining_uninspected == 0
+        and tasks and all(task["status"] in {"COMPLETED", "CANCELLED"} for task in tasks)
+        and mission and mission["status"] not in {"CANCELLED", "FAILED"}
+    ):
+        set_status(mission_id, "COMPLETED", "All planned tasks and source inspections completed")
     return {
         "mission_id": mission_id,
-        "inspected": sum(1 for item in outcomes if item["status"] == "INSPECTED"),
-        "failed": sum(1 for item in outcomes if item["status"] == "FAILED"),
+        "inspected": inspected_count,
+        "failed": failed_count,
         "outcomes": outcomes,
-        "remaining_uninspected": sum(
-            1 for finding in findings
-            if finding.get("source_url")
-            and finding["id"] not in (
-                inspected_ids | {
-                    item["finding_id"] for item in outcomes if item["status"] == "INSPECTED"
-                }
-            )
-        ),
+        "remaining_uninspected": remaining_uninspected,
+        "mission_status": get_mission(mission_id)["status"] if get_mission(mission_id) else None,
         "factual_verification": "NOT_PERFORMED",
     }
 
