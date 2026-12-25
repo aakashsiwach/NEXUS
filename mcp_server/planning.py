@@ -15,10 +15,10 @@ class PlanningProvider(Protocol):
 
 
 def _questions(objective: str) -> list[str]:
-    parts = re.split(r"(?<=[?.!])\\s+|\\s*;\\s*", objective.strip())
+    parts = re.split(r"(?<=[?.!])\s+|\s*;\s*", objective.strip())
     cleaned = []
     for part in parts:
-        value = re.sub(r"\\s+", " ", part).strip(" \\t\\r\\n-")
+        value = re.sub(r"\s+", " ", part).strip(" \t\r\n-")
         if value and value.lower() not in {item.lower() for item in cleaned}:
             cleaned.append(value)
     return cleaned or [objective.strip()]
@@ -51,7 +51,6 @@ class RuleBasedPlanner:
                 "priority": 2,
                 "depends_on": [0],
             })
-            evidence_index = len(tasks)
             tasks.append({
                 "title": f"Test alternatives: {question[:130]}",
                 "description": (
