@@ -29,6 +29,7 @@ This roadmap is intentionally incremental. Each phase should deliver a working c
 - [x] Bounded dependency-aware research worker using configured MCP search tools; excerpts remain unverified.
 - [x] Deterministic next-work recommendation for dependency-ready tasks and blockers.
 - [ ] Structured claim and source records.
+- [x] Retrieve and persist full source pages through configured read-only MCP tools (page retrieval is not claim verification).
 - [ ] Citation/source verification pass.
 - [ ] Skeptical review pass that searches for counter-evidence.
 - [ ] Report generation with uncertainty and limitations.
