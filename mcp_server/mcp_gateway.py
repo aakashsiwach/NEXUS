@@ -39,6 +39,8 @@ def load_server_configs(raw: str | None = None) -> list[MCPServerConfig]:
         raise ValueError("NEXUS_MCP_SERVERS must be valid JSON") from exc
     if not isinstance(entries, list):
         raise ValueError("NEXUS_MCP_SERVERS must be a JSON array")
+    if len(entries) > 20:
+        raise ValueError("NEXUS_MCP_SERVERS supports at most 20 configured servers")
     configs = []
     names = set()
     for item in entries:
@@ -89,28 +91,30 @@ def _tool_dict(tool: Any, server: MCPServerConfig) -> dict:
 
 
 async def _discover_one(server: MCPServerConfig) -> list[dict]:
-    async with streamablehttp_client(server.url, headers=server.headers) as (read, write, _):
-        async with ClientSession(read, write) as session:
-            await session.initialize()
-            response = await session.list_tools()
-            return [_tool_dict(tool, server) for tool in response.tools]
+    async with asyncio.timeout(30):
+        async with streamablehttp_client(server.url, headers=server.headers) as (read, write, _):
+            async with ClientSession(read, write) as session:
+                await session.initialize()
+                response = await session.list_tools()
+                return [_tool_dict(tool, server) for tool in response.tools]
 
 
 async def _call_one(server: MCPServerConfig, tool_name: str, arguments: dict) -> Any:
-    async with streamablehttp_client(server.url, headers=server.headers) as (read, write, _):
-        async with ClientSession(read, write) as session:
-            await session.initialize()
-            response = await session.call_tool(tool_name, arguments=arguments)
-            if getattr(response, "isError", False):
-                raise RuntimeError(f"Remote MCP tool {server.name}.{tool_name} returned an error")
-            structured = getattr(response, "structuredContent", None)
-            if structured is not None:
-                return structured
-            blocks = []
-            for block in getattr(response, "content", []) or []:
-                if getattr(block, "type", "") == "text":
-                    blocks.append(block.text)
-            return "\n".join(blocks)
+    async with asyncio.timeout(60):
+        async with streamablehttp_client(server.url, headers=server.headers) as (read, write, _):
+            async with ClientSession(read, write) as session:
+                await session.initialize()
+                response = await session.call_tool(tool_name, arguments=arguments)
+                if getattr(response, "isError", False):
+                    raise RuntimeError(f"Remote MCP tool {server.name}.{tool_name} returned an error")
+                structured = getattr(response, "structuredContent", None)
+                if structured is not None:
+                    return structured
+                blocks = []
+                for block in getattr(response, "content", []) or []:
+                    if getattr(block, "type", "") == "text":
+                        blocks.append(block.text)
+                return "\n".join(blocks)
 
 
 def discover_capabilities() -> dict:
