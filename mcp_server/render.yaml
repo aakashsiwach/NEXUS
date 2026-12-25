@@ -19,3 +19,5 @@ services:
         sync: false
       - key: NEXUS_DB_PATH
         value: /tmp/nexus.db
+      - key: NEXUS_MCP_SERVERS
+        sync: false
