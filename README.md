@@ -73,7 +73,7 @@ Build a narrow, useful end-to-end research workflow first. Add persistence, auto
 
 ## Project status
 
-**Status:** early implementation baseline. The repository includes a Streamable HTTP MCP server, SQLite mission/task persistence, a deterministic dependency-aware planner, and an outbound MCP capability gateway for explicitly configured read-only tools. The research worker can execute bounded tasks through a configured MCP search capability. Model-driven agent orchestration, source inspection, claim verification, durable background execution and report synthesis remain roadmap work.
+**Status:** early implementation baseline. The repository includes a Streamable HTTP MCP server, SQLite mission/task persistence, a deterministic dependency-aware planner, and an outbound MCP capability gateway for explicitly configured read-only tools. The research worker can execute bounded tasks through configured MCP search capabilities and retrieve source pages through explicitly allowlisted read-only MCP tools. Page retrieval is persisted separately from unverified search findings; factual claim verification, model-driven agent orchestration, durable background execution and report synthesis remain roadmap work.
 
 ## Contributing
 
