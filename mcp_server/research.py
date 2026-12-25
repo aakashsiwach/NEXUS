@@ -83,10 +83,21 @@ def execute_mission(
         raise ValueError("max_tasks must be between 1 and 20")
     if not 1 <= results_per_task <= 10:
         raise ValueError("results_per_task must be between 1 and 10")
-    selected = provider or TavilySearchProvider()
     by_id = {task["id"]: dict(task) for task in tasks}
     outcomes = []
     executed = 0
+    initially_ready = any(
+        task["status"] == "PENDING"
+        and all(by_id.get(dep, {}).get("status") == "COMPLETED" for dep in task.get("depends_on", []))
+        for task in by_id.values()
+    )
+    if not initially_ready:
+        return {
+            "mission_id": mission_id, "provider": getattr(provider, "name", "not_started"),
+            "executed": 0, "outcomes": [],
+            "remaining_pending": sum(1 for task in by_id.values() if task["status"] == "PENDING"),
+        }
+    selected = provider or TavilySearchProvider()
     while executed < max_tasks:
         eligible = [
             task for task in by_id.values()
