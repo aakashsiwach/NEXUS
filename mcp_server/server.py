@@ -24,7 +24,8 @@ from storage import (
 from planning import build_plan
 from research import execute_mission
 from mcp_gateway import (
-    CapabilityUnavailable, discover_capabilities, inspect_source_url, invoke_read_only_tool,
+    CapabilityUnavailable, MCPToolPageInspector, discover_capabilities,
+    inspect_source_url, invoke_read_only_tool,
 )
 from orchestration import summarize_next_work
 
@@ -342,10 +343,25 @@ def nexus_inspect_mission_sources(mission_id: str, max_sources: int = 5) -> dict
         if finding.get("source_url") and finding["id"] not in inspected_ids
     ][:max_sources]
     outcomes = []
+    if not candidates:
+        return {
+            "mission_id": mission_id, "inspected": 0, "failed": 0,
+            "outcomes": [], "remaining_uninspected": 0,
+            "factual_verification": "NOT_PERFORMED",
+        }
+    try:
+        inspector = MCPToolPageInspector()
+    except CapabilityUnavailable as exc:
+        return {
+            "mission_id": mission_id, "inspected": 0, "failed": 0,
+            "outcomes": [], "remaining_uninspected": len(candidates),
+            "capability_gap": str(exc),
+            "factual_verification": "NOT_PERFORMED",
+        }
     for finding in candidates:
         source_url = finding["source_url"]
         try:
-            page = inspect_source_url(source_url)
+            page = inspector.inspect(source_url)
             record = add_source_inspection(
                 mission_id, finding["id"], source_url, page["final_url"],
                 page["provider"], page["title"], page["content"],
@@ -359,13 +375,6 @@ def nexus_inspect_mission_sources(mission_id: str, max_sources: int = 5) -> dict
                 "content_characters": len(page["content"]),
                 "factual_verification": "NOT_PERFORMED",
             })
-        except CapabilityUnavailable as exc:
-            return {
-                "mission_id": mission_id,
-                "inspected": len(outcomes),
-                "outcomes": outcomes,
-                "capability_gap": str(exc),
-            }
         except Exception as exc:
             record = add_source_inspection(
                 mission_id, finding["id"], source_url, source_url,
