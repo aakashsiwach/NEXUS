@@ -228,3 +228,101 @@ def normalize_search_results(payload: Any) -> list[dict]:
             "published_date": str(item.get("published_date") or item.get("date") or "")[:100],
         })
     return normalized
+
+
+def choose_inspection_tool(discovered: list[dict]) -> dict | None:
+    """Choose a read-only page-fetch tool whose advertised schema accepts a URL."""
+    candidates = []
+    url_names = {"url", "uri", "source_url", "page_url", "target_url", "link"}
+    for tool in discovered:
+        if not tool.get("autonomous_read_only"):
+            continue
+        properties = (tool.get("input_schema") or {}).get("properties") or {}
+        if not url_names.intersection(properties):
+            continue
+        label = f"{tool.get('name', '')} {tool.get('description', '')}"
+        if not re.search(r"\b(fetch|read|open|browse|visit|crawl|page|url|webpage)\b", label, re.I):
+            continue
+        candidates.append(tool)
+    candidates.sort(key=lambda t: (
+        0 if re.search(r"fetch|read", t.get("name", ""), re.I) else 1,
+        t.get("server", ""),
+        t.get("name", ""),
+    ))
+    return candidates[0] if candidates else None
+
+
+def build_inspection_arguments(tool: dict, url: str) -> dict:
+    """Build arguments only for fields explicitly advertised by the remote tool."""
+    parsed = urlparse(url)
+    if parsed.scheme not in {"http", "https"} or not parsed.hostname or parsed.username or parsed.password:
+        raise ValueError("Only absolute public HTTP(S) source URLs without embedded credentials are supported")
+    hostname = parsed.hostname.lower().rstrip(".")
+    if hostname in {"localhost", "localhost.localdomain"} or hostname.endswith((".localhost", ".local", ".internal")):
+        raise ValueError("Local and internal source URLs are not eligible for inspection")
+    properties = (tool.get("input_schema") or {}).get("properties") or {}
+    url_field = next((name for name in ("url", "uri", "source_url", "page_url", "target_url", "link") if name in properties), None)
+    if not url_field:
+        raise ValueError(f"Inspection tool {tool.get('name')} does not advertise a URL input")
+    args = {url_field: url}
+    for name in ("max_chars", "max_length", "max_content_length", "char_limit"):
+        if name in properties:
+            args[name] = 40000
+            break
+    for name in ("timeout", "timeout_seconds"):
+        if name in properties:
+            args[name] = 30
+            break
+    return args
+
+
+def normalize_page_content(payload: Any) -> dict:
+    """Normalize page-fetch output while preserving the distinction between fetched and verified."""
+    if isinstance(payload, str):
+        try:
+            decoded = json.loads(payload)
+        except json.JSONDecodeError:
+            return {"title": "", "final_url": "", "content": payload[:40000]}
+        payload = decoded
+    if isinstance(payload, dict):
+        for key in ("result", "data", "page", "document"):
+            nested = payload.get(key)
+            if isinstance(nested, (dict, str)):
+                normalized = normalize_page_content(nested)
+                if normalized["content"]:
+                    return normalized
+        title = payload.get("title") or payload.get("name") or ""
+        final_url = payload.get("final_url") or payload.get("url") or payload.get("source_url") or ""
+        content = payload.get("content") or payload.get("text") or payload.get("markdown") or payload.get("body") or payload.get("extracted_text") or ""
+        if isinstance(content, (dict, list)):
+            content = json.dumps(content, ensure_ascii=False)
+        return {
+            "title": str(title)[:500],
+            "final_url": str(final_url)[:2000],
+            "content": str(content)[:40000],
+        }
+    return {"title": "", "final_url": "", "content": str(payload)[:40000] if payload is not None else ""}
+
+
+def inspect_source_url(url: str) -> dict:
+    """Fetch a source through a configured, explicitly read-only MCP capability."""
+    report = discover_capabilities()
+    tool = choose_inspection_tool(report["discovered_tools"])
+    if not tool:
+        raise CapabilityUnavailable(
+            "No configured read-only MCP page-inspection capability is available. "
+            "Configure a tool with a URL input in NEXUS_MCP_SERVERS.read_only_tools."
+        )
+    arguments = build_inspection_arguments(tool, url)
+    payload = invoke_read_only_tool(tool["server"], tool["name"], arguments)
+    page = normalize_page_content(payload)
+    if not page["content"].strip():
+        raise RuntimeError("The configured MCP inspection tool returned no readable page content")
+    return {
+        "provider": f"mcp:{tool['server']}.{tool['name']}",
+        "inspection_status": "INSPECTED",
+        "title": page["title"],
+        "final_url": page["final_url"] or url,
+        "content": page["content"],
+        "verification_note": "Page content was retrieved; factual claims have not been independently verified.",
+    }
