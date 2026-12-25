@@ -24,8 +24,8 @@ This roadmap is intentionally incremental. Each phase should deliver a working c
 - [ ] FastAPI mission creation and status endpoints.\n- [x] MCP mission and task persistence tools (initial SQLite implementation).
 - [ ] Mission and task persistence in PostgreSQL (SQLite is the current development baseline).
 - [x] Initial provider-independent planner that decomposes objectives into research and counter-evidence tasks.
-- [ ] Search/retrieval adapters for approved public sources.
-- [ ] One or two bounded research workers.
+- [x] Initial Tavily search adapter for public web search (search-result snippets remain unverified).
+- [x] Bounded dependency-aware research worker with task-linked source records.
 - [ ] Structured claim and source records.
 - [ ] Citation/source verification pass.
 - [ ] Skeptical review pass that searches for counter-evidence.
