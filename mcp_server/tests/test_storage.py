@@ -61,6 +61,25 @@ class StorageTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             storage.set_task_dependencies(task_b["id"], [foreign["id"]])
 
+    def test_findings_can_be_linked_to_their_originating_task(self):
+        mission = storage.create_mission("Test", "Trace evidence", "Local", 3, 1.0)
+        task = storage.create_task(mission["id"], "Research")
+        finding = storage.add_finding(
+            mission["id"], "Source excerpt", "Unverified snippet",
+            "https://example.org", "unverified", task_id=task["id"],
+        )
+        self.assertEqual(finding["task_id"], task["id"])
+
+    def test_finding_cannot_link_to_task_from_another_mission(self):
+        mission_a = storage.create_mission("A", "A", "Local", 3, 1.0)
+        mission_b = storage.create_mission("B", "B", "Local", 3, 1.0)
+        task = storage.create_task(mission_b["id"], "Foreign task")
+        with self.assertRaises(ValueError):
+            storage.add_finding(
+                mission_a["id"], "Invalid", "Cross-mission link",
+                None, "unverified", task_id=task["id"],
+            )
+
     def test_findings_can_be_added_and_searched(self):
         mission = storage.create_mission("Test", "Find evidence", "Test scope", 2, 1.0)
         finding = storage.add_finding(
