@@ -8,6 +8,9 @@ from mcp_gateway import (
     load_server_configs,
     normalize_search_results,
     invoke_read_only_tool,
+    choose_inspection_tool,
+    build_inspection_arguments,
+    normalize_page_content,
 )
 
 
@@ -66,6 +69,40 @@ class MCPGatewayTests(unittest.TestCase):
         with patch.dict("os.environ", {"NEXUS_MCP_SERVERS": json.dumps(config)}):
             with self.assertRaises(PermissionError):
                 invoke_read_only_tool("research", "send_email", {"to": "someone@example.org"})
+
+    def test_selects_only_allowlisted_page_fetch_tools(self):
+        tools = [
+            {"name": "delete_page", "description": "Fetch page then delete it",
+             "autonomous_read_only": False, "input_schema": {"properties": {"url": {"type": "string"}}}},
+            {"name": "fetch_page", "description": "Fetch webpage content",
+             "autonomous_read_only": True, "input_schema": {"properties": {"url": {"type": "string"}}}},
+            {"name": "search_web", "description": "Search web",
+             "autonomous_read_only": True, "input_schema": {"properties": {"query": {"type": "string"}}}},
+        ]
+        self.assertEqual(choose_inspection_tool(tools)["name"], "fetch_page")
+
+    def test_builds_source_inspection_arguments_from_schema(self):
+        tool = {"name": "read_url", "input_schema": {"properties": {
+            "source_url": {"type": "string"}, "max_chars": {"type": "integer"}
+        }}}
+        self.assertEqual(
+            build_inspection_arguments(tool, "https://example.org/page"),
+            {"source_url": "https://example.org/page", "max_chars": 40000},
+        )
+
+    def test_rejects_local_and_private_source_urls(self):
+        tool = {"name": "fetch_page", "input_schema": {"properties": {"url": {"type": "string"}}}}
+        for url in ("http://localhost/admin", "http://127.0.0.1/private", "http://192.168.1.5/"):
+            with self.assertRaises(ValueError):
+                build_inspection_arguments(tool, url)
+
+    def test_normalizes_page_content_without_claiming_verification(self):
+        page = normalize_page_content({
+            "title": "Research page", "url": "https://example.org/page",
+            "markdown": "# Evidence\\nA full page body",
+        })
+        self.assertEqual(page["title"], "Research page")
+        self.assertIn("A full page body", page["content"])
 
     def test_rejects_non_http_result_urls(self):
         results = normalize_search_results([{
