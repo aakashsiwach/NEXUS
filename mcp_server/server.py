@@ -246,7 +246,7 @@ def nexus_execute_mission(
             results_per_task=results_per_task,
             set_status=set_task_status,
             save_finding=lambda mid, tid, title, content, url, evidence_type: add_finding(
-                mid, title, content, url, evidence_type, task_id=tid
+                mid, title, content, url, "unverified", task_id=tid
             ),
         )
         remaining = result["remaining_pending"]
