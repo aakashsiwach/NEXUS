@@ -36,6 +36,11 @@ class BearerTokenMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
         if request.url.path == "/healthz":
             return await call_next(request)
+        if not self.token:
+            return JSONResponse(
+                {"error": "Not configured", "message": "Set NEXUS_API_TOKEN in the deployment environment."},
+                status_code=503,
+            )
         supplied = request.headers.get("authorization", "")
         expected = f"Bearer {self.token}"
         if not secrets.compare_digest(supplied, expected):
@@ -162,8 +167,8 @@ def nexus_search_findings(query: str, mission_id: str = "", limit: int = 25) -> 
 
 if __name__ == "__main__":
     api_token = os.getenv("NEXUS_API_TOKEN", "").strip()
-    if len(api_token) < 32:
-        raise RuntimeError("NEXUS_API_TOKEN must be configured with at least 32 characters.")
+    if api_token and len(api_token) < 32:
+        raise RuntimeError("NEXUS_API_TOKEN must be at least 32 characters when configured.")
     initialize()
     app = mcp.streamable_http_app()
     app.add_middleware(BearerTokenMiddleware, token=api_token)
