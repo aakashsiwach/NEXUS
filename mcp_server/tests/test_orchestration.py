@@ -34,6 +34,9 @@ class NextWorkTests(unittest.TestCase):
         ])
         self.assertEqual(result["recommended_action"], "MISSION_COMPLETE")
 
+    def test_recommends_planning_when_mission_has_no_tasks(self):
+        self.assertEqual(summarize_next_work([])["recommended_action"], "PLAN_MISSION")
+
     def test_enforces_result_limit(self):
         with self.assertRaises(ValueError):
             summarize_next_work([], limit=0)
