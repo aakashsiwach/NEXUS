@@ -382,10 +382,15 @@ def nexus_inspect_mission_sources(mission_id: str, max_sources: int = 5) -> dict
         "inspected": sum(1 for item in outcomes if item["status"] == "INSPECTED"),
         "failed": sum(1 for item in outcomes if item["status"] == "FAILED"),
         "outcomes": outcomes,
-        "remaining_uninspected": max(0, sum(
+        "remaining_uninspected": sum(
             1 for finding in findings
-            if finding.get("source_url") and finding["id"] not in inspected_ids
-        ) - len(outcomes)),
+            if finding.get("source_url")
+            and finding["id"] not in (
+                inspected_ids | {
+                    item["finding_id"] for item in outcomes if item["status"] == "INSPECTED"
+                }
+            )
+        ),
         "factual_verification": "NOT_PERFORMED",
     }
 
