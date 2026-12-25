@@ -4,7 +4,7 @@
 
 NEXUS is an open research-engineering project exploring how to build a persistent, evidence-driven system that can investigate complex missions over extended periods. It coordinates specialized AI agents, research tools, simulations and human review to discover useful questions, examine competing explanations, test claims and maintain an auditable body of knowledge.
 
-NEXUS is intended to be more than a conversational interface. A mission should become a durable research workflow: decomposed into questions, investigated through parallel work, challenged by independent critics, checked against evidence and experiments, and resumed from saved checkpoints.
+NEXUS is intended to be more than a conversational interface. A mission should become a durable research workflow: decomposed into questions, investigated through parallel work, challenged by independent critics, checked against evidence and experiments, and resumed from saved checkpoints. In silent-first mode, NEXUS prioritizes computation and durable research artifacts over chat replies; operators inspect progress through mission state, events and generated documents.
 
 ## The vision
 
@@ -59,7 +59,7 @@ NEXUS is not sentient, omniscient or an unlimited-compute system. It cannot guar
 - **Reporting layer:** produces a readable synthesis with citations, confidence, limitations and next questions.
 - **Observability and governance:** records traces, costs, model versions, tool use, approvals and failures.
 
-See [Vision](docs/VISION.md), [Architecture](docs/ARCHITECTURE.md), [Research Methodology](docs/RESEARCH_METHODOLOGY.md) and [Roadmap](docs/ROADMAP.md).
+See [Vision](docs/VISION.md), [Architecture](docs/ARCHITECTURE.md), [Research Methodology](docs/RESEARCH_METHODOLOGY.md), [Silent-First Autonomy](docs/SILENT_FIRST_AUTONOMY.md) and [Roadmap](docs/ROADMAP.md).
 
 ## Proposed technology direction
 
